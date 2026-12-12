@@ -17,6 +17,8 @@ import { relativeTime, greeting } from '../home/Home';
 import { dirname } from '../../core/path';
 import { usePageSetup, DEFAULT_PAGE, twipsToPx } from './pageSetup';
 import { Ruler } from './Ruler';
+import { HeaderFooterZone, printCss } from './HeaderFooter';
+import { FindPanel } from './FindPanel';
 import { BookOpen, FileText as PrintLayoutIcon } from 'lucide-react';
 
 export function DocsWorkspace() {
@@ -28,7 +30,10 @@ export function DocsWorkspace() {
       {activeId ? (
         <>
           <Ribbon tabs={tabs} accent="var(--docs)" />
-          <DocCanvas id={activeId} key={activeId} />
+          <div className="canvas-wrap">
+            <DocCanvas id={activeId} key={activeId} />
+            <FindPanel id={activeId} key={`find-${activeId}`} />
+          </div>
           <DocsStatus id={activeId} />
         </>
       ) : (
@@ -44,6 +49,21 @@ function DocCanvas({ id }: { id: string }) {
   const page = usePageSetup((s) => s.pages[id] ?? DEFAULT_PAGE);
   const ref = useRef<HTMLDivElement>(null);
   const showRuler = useDocsView((s) => s.ruler && !s.readMode);
+  const readMode = useDocsView((s) => s.readMode);
+  useEffect(() => {
+    // Print / PDF use the document's own paper size, margins and header/footer.
+    const before = () => {
+      let el = document.getElementById('tessera-print-page');
+      if (!el) {
+        el = document.createElement('style');
+        el.id = 'tessera-print-page';
+        document.head.appendChild(el);
+      }
+      el.textContent = `@media print { ${printCss(page)} }`;
+    };
+    window.addEventListener('beforeprint', before);
+    return () => window.removeEventListener('beforeprint', before);
+  }, [page]);
   useEffect(() => {
     // Focus the document when its tab becomes active.
     const t = setTimeout(() => editor?.commands.focus(), 30);
@@ -64,6 +84,7 @@ function DocCanvas({ id }: { id: string }) {
       {showRuler && <Ruler page={page} zoom={zoom} />}
       <div
         className="page anim-page"
+        data-columns={page.columns ?? 1}
         style={{
           zoom: zoom / 100,
           width: twipsToPx(page.width),
@@ -77,7 +98,9 @@ function DocCanvas({ id }: { id: string }) {
           editor.commands.focus('end');
         }
       }}>
+        <HeaderFooterZone id={id} kind="header" readOnly={readMode} />
         <EditorContent editor={editor} />
+        <HeaderFooterZone id={id} kind="footer" readOnly={readMode} />
       </div>
     </div>
   );

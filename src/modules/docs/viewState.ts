@@ -8,6 +8,9 @@ interface DocsView {
   spellcheck: boolean;
   readMode: boolean;
   ruler: boolean;
+  find: null | 'find' | 'replace';
+  paraShading: string;
+  painter: null | { marks: { type: string; attrs: Record<string, unknown> }[]; para: Record<string, unknown> };
   set(p: Partial<Omit<DocsView, 'set' | 'zoomBy'>>): void;
   zoomBy(d: number): void;
 }
@@ -20,6 +23,9 @@ export const useDocsView = create<DocsView>((set, get) => ({
   spellcheck: true,
   readMode: false,
   ruler: true,
+  find: null,
+  paraShading: '#F2F2F2',
+  painter: null,
   set: (p) => set(p),
   zoomBy: (d) => set({ zoom: Math.min(300, Math.max(30, get().zoom + d)) }),
 }));

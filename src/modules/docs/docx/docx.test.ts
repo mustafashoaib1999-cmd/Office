@@ -163,10 +163,34 @@ describe('DOCX reader robustness', () => {
   it('reports unsupported parts it drops', async () => {
     const bytes = await writeDocx({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }] }, DEFAULT_PAGE);
     const zip = await JSZip.loadAsync(bytes);
-    zip.file('word/header1.xml', '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>');
     zip.file('word/comments.xml', '<w:comments xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>');
     const r = await readDocx(await zip.generateAsync({ type: 'uint8array' }));
-    expect(r.dropped).toEqual(expect.arrayContaining(['headers and footers', 'comments']));
+    expect(r.dropped).toEqual(expect.arrayContaining(['comments']));
+  });
+});
+
+describe('DOCX paragraph format, header/footer, columns', () => {
+  it('round-trips indents, spacing, shading and borders', async () => {
+    const doc = {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', attrs: { indentLeft: 48, indentRight: 24, firstLine: -24, spaceBefore: 6, spaceAfter: 12, shading: '#FFF2CC', border: true }, content: [{ type: 'text', text: 'Formatted' }] },
+        { type: 'paragraph', attrs: { firstLine: 48 }, content: [{ type: 'text', text: 'First line' }] },
+      ],
+    };
+    const r = await readDocx(await writeDocx(doc, DEFAULT_PAGE));
+    expect(r.doc.content![0].attrs).toMatchObject({ indentLeft: 48, indentRight: 24, firstLine: -24, spaceBefore: 6, spaceAfter: 12, shading: '#FFF2CC', border: true });
+    expect(r.doc.content![1].attrs).toMatchObject({ firstLine: 48 });
+  });
+
+  it('round-trips header/footer text with page fields, and columns', async () => {
+    const page = { ...DEFAULT_PAGE, header: { text: 'Quarterly report', align: 'right' as const }, footer: { text: 'Page {page} of {pages}', align: 'center' as const }, columns: 2 };
+    const bytes = await writeDocx({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }] }, page);
+    const r = await readDocx(bytes);
+    expect(r.page.header).toEqual({ text: 'Quarterly report', align: 'right' });
+    expect(r.page.footer).toEqual({ text: 'Page {page} of {pages}', align: 'center' });
+    expect(r.page.columns).toBe(2);
+    expect(r.dropped).toEqual([]);
   });
 });
 

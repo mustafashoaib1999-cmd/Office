@@ -1,4 +1,6 @@
 import { SmoothCaret } from './smoothCaret';
+import { ParagraphFormat, Search } from './paragraph';
+import { FormatPainter } from './formatPainter';
 import { Extension, Node, mergeAttributes } from '@tiptap/core';
 import { TableKit, TableCell, TableHeader } from '@tiptap/extension-table';
 import Image from '@tiptap/extension-image';
@@ -102,5 +104,8 @@ export function docsExtensions() {
     Placeholder.configure({ placeholder: 'Start typing…' }),
     OfficeKeys,
     SmoothCaret,
+    ParagraphFormat,
+    Search,
+    FormatPainter,
   ];
 }

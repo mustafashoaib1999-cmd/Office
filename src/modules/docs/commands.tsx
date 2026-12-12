@@ -1,14 +1,9 @@
 import {
-  Bold, Italic, Underline, Strikethrough, Subscript, Superscript, Eraser, Baseline, Highlighter,
-  AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, IndentDecrease, IndentIncrease,
-  Undo2, Redo2, Scissors, Copy, ClipboardPaste, TextSelect, Link, Minus, CalendarClock, Quote,
-  Table, Image, Shapes, Omega, Sigma, PanelTop, PanelBottom, Hash, FileX2, TextCursorInput,
-  Columns2, Ruler, ListTree, BookMarked, Footprints, SpellCheck, MessageSquarePlus,
-  GitCompareArrows, Lock, ZoomIn, ZoomOut, Scan, BookOpen, Search, Replace, Type, CaseSensitive, Paintbrush,
-  SquareDashed, Droplets, Code, MoveVertical, FileDown, Mail, LibraryBig,
+  Bold, Italic, Underline, Strikethrough, Subscript, Superscript, Eraser, Baseline, Highlighter, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, IndentDecrease, IndentIncrease, Undo2, Redo2, Scissors, Copy, ClipboardPaste, TextSelect, Link, Minus, CalendarClock, Quote, Table, Image, Sigma, FileX2, Ruler, SpellCheck, ZoomIn, ZoomOut, Scan, BookOpen, Type, CaseSensitive, Droplets, Code,
 } from 'lucide-react';
 import type { Editor } from '@tiptap/core';
 import { registerCommands, type Command } from '../../services/commands';
+import { moreDocsCommands } from './moreCommands';
 import { activeEditor } from './registry';
 import { useDocsView } from './viewState';
 import { promptDialog, showDialog, toast } from '../../state/ui';
@@ -97,9 +92,6 @@ function cmd(
   };
 }
 
-function planned(id: string, label: string, icon: Command['icon'], phase: number, description?: string): Command {
-  return { id, label, icon, category: 'Docs', modules: ['docs'], plannedPhase: phase, description, run: () => {} };
-}
 
 function changeCase(e: Editor, mode: 'upper' | 'lower' | 'title' | 'sentence') {
   const { from, to, empty } = e.state.selection;
@@ -180,8 +172,6 @@ export function registerDocsCommands(): () => void {
     cmd('docs.alignJustify', 'Justify', AlignJustify, () => chain().setTextAlign('justify').run(), { shortcut: 'Ctrl+J', active: () => !!ed()?.isActive({ textAlign: 'justify' }) }),
     cmd('docs.bullets', 'Bullets', List, () => chain().toggleBulletList().run(), { active: () => !!ed()?.isActive('bulletList') }),
     cmd('docs.numbering', 'Numbering', ListOrdered, () => chain().toggleOrderedList().run(), { active: () => !!ed()?.isActive('orderedList') }),
-    cmd('docs.outdent', 'Decrease indent', IndentDecrease, () => chain().liftListItem('listItem').run(), { enabled: () => editable() && ed()!.can().liftListItem('listItem') }),
-    cmd('docs.indent', 'Increase indent', IndentIncrease, () => chain().sinkListItem('listItem').run(), { enabled: () => editable() && ed()!.can().sinkListItem('listItem'), description: 'Indents list items. Paragraph indentation arrives with page layout in Phase 2.' }),
     cmd('docs.quote', 'Quote', Quote, () => chain().toggleBlockquote().run(), { active: () => !!ed()?.isActive('blockquote') }),
     cmd('docs.codeBlock', 'Code block', Code, () => chain().toggleCodeBlock().run(), { active: () => !!ed()?.isActive('codeBlock') }),
 
@@ -282,30 +272,7 @@ export function registerDocsCommands(): () => void {
     ),
 
     // Planned features — shown disabled with the phase they arrive in.
-    planned('docs.find', 'Find', Search, 2),
-    planned('docs.replace', 'Replace', Replace, 2),
-    planned('docs.formatPainter', 'Format painter', Paintbrush, 2),
-    planned('docs.lineSpacing', 'Line & paragraph spacing', MoveVertical, 2),
-    planned('docs.borders', 'Borders', SquareDashed, 2),
-    planned('docs.shading', 'Shading', Droplets, 2),
-    planned('docs.shapes', 'Shapes', Shapes, 2),
-    planned('docs.symbol', 'Symbol', Omega, 2),
-    planned('docs.equation', 'Equation', Sigma, 6),
-    planned('docs.header', 'Header', PanelTop, 2),
-    planned('docs.footer', 'Footer', PanelBottom, 2),
-    planned('docs.pageNumber', 'Page number', Hash, 2),
-    planned('docs.textBox', 'Text box', TextCursorInput, 2),
-    planned('docs.columns', 'Columns', Columns2, 2),
-    planned('docs.watermark', 'Watermark', Droplets, 2),
-    planned('docs.toc', 'Table of contents', ListTree, 6),
-    planned('docs.footnote', 'Insert footnote', Footprints, 6),
-    planned('docs.citation', 'Insert citation', BookMarked, 6),
-    planned('docs.bibliography', 'Bibliography', LibraryBig, 6),
-    planned('docs.comment', 'New comment', MessageSquarePlus, 6),
-    planned('docs.trackChanges', 'Track changes', GitCompareArrows, 6),
-    planned('docs.protect', 'Restrict editing', Lock, 6),
-    planned('docs.exportPdf', 'Export to PDF', FileDown, 2),
-    planned('docs.mailMerge', 'Mail merge', Mail, 6),
   ];
+  list.push(...moreDocsCommands().map((c) => (c.id === 'docs.indent' ? { ...c, icon: IndentIncrease } : c.id === 'docs.outdent' ? { ...c, icon: IndentDecrease } : c)));
   return registerCommands(list);
 }

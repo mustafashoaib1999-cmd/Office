@@ -1,5 +1,6 @@
 import { Editor } from '@tiptap/core';
 import { docsExtensions } from './extensions';
+import { searchKey } from './paragraph';
 import { bumpTick } from '../../state/tick';
 import { useWorkspace } from '../../state/workspace';
 
@@ -20,6 +21,9 @@ export function createEditor(id: string, content: string | Record<string, unknow
       bumpTick();
     },
     onSelectionUpdate: () => bumpTick(),
+    onTransaction: ({ transaction }) => {
+      if (transaction.getMeta(searchKey)) bumpTick();
+    },
     onFocus: () => bumpTick(),
   });
   editors.set(id, editor);

@@ -7,10 +7,25 @@
 import {
   AlignmentType, BorderStyle, Document, ExternalHyperlink, HeadingLevel, ImageRun, LevelFormat, Packer, PageBreak,
   PageOrientation, Paragraph, ShadingType, Tab, Table, TableCell, TableRow, TextRun, WidthType,
-  type IRunOptions, type ParagraphChild,
+  type IRunOptions, type ParagraphChild, Header, Footer, PageNumber,
 } from 'docx';
 import type { JSONMark, JSONNode } from './read';
-import type { PageSetup } from '../pageSetup';
+import type { HeaderFooter, PageSetup } from '../pageSetup';
+
+/** Header/footer text with {page} / {pages} turned into Word page-number fields. */
+function headerFooterParagraph(h: HeaderFooter): Paragraph {
+  const parts = h.text.split(/(\{page\}|\{pages\})/);
+  const children = parts
+    .filter((p) => p)
+    .map((p) =>
+      p === '{page}'
+        ? new TextRun({ children: [PageNumber.CURRENT] })
+        : p === '{pages}'
+          ? new TextRun({ children: [PageNumber.TOTAL_PAGES] })
+          : new TextRun(p),
+    );
+  return new Paragraph({ alignment: ALIGN[h.align] ?? AlignmentType.LEFT, children });
+}
 import { dataUrlToBytes, imageSize } from './imageSize';
 
 const ALIGN: Record<string, (typeof AlignmentType)[keyof typeof AlignmentType]> = {
@@ -125,7 +140,26 @@ function paragraphProps(n: JSONNode) {
   const props: Record<string, unknown> = {};
   if (typeof a.textAlign === 'string' && ALIGN[a.textAlign]) props.alignment = ALIGN[a.textAlign];
   const lh = parseFloat(String(a.lineHeight ?? ''));
-  if (isFinite(lh) && lh > 0) props.spacing = { line: Math.round(lh * 240) };
+  const spacing: Record<string, number> = {};
+  if (isFinite(lh) && lh > 0) spacing.line = Math.round(lh * 240);
+  const pt = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : null);
+  if (pt(a.spaceBefore) != null) spacing.before = Math.round(pt(a.spaceBefore)! * 20);
+  if (pt(a.spaceAfter) != null) spacing.after = Math.round(pt(a.spaceAfter)! * 20);
+  if (Object.keys(spacing).length) props.spacing = spacing;
+  const indent: Record<string, number> = {};
+  if (pt(a.indentLeft)) indent.left = Math.round(pt(a.indentLeft)! * 15);
+  if (pt(a.indentRight)) indent.right = Math.round(pt(a.indentRight)! * 15);
+  const first = pt(a.firstLine);
+  if (first && first > 0) indent.firstLine = Math.round(first * 15);
+  if (first && first < 0) indent.hanging = Math.round(-first * 15);
+  if (Object.keys(indent).length) props.indent = indent;
+  if (typeof a.shading === 'string' && /^#[0-9a-f]{6}$/i.test(a.shading)) {
+    props.shading = { type: ShadingType.CLEAR, fill: a.shading.slice(1).toUpperCase(), color: 'auto' };
+  }
+  if (a.border) {
+    const b = { style: BorderStyle.SINGLE, size: 6, color: '444444', space: 4 };
+    props.border = { top: b, bottom: b, left: b, right: b };
+  }
   return props;
 }
 
@@ -258,7 +292,10 @@ export async function writeDocx(doc: JSONNode, page: PageSetup, title = 'Documen
             },
             margin: page.margins,
           },
+          ...(page.columns && page.columns > 1 ? { column: { count: page.columns, space: 720, equalWidth: true } } : {}),
         },
+        headers: page.header ? { default: new Header({ children: [headerFooterParagraph(page.header)] }) } : undefined,
+        footers: page.footer ? { default: new Footer({ children: [headerFooterParagraph(page.footer)] }) } : undefined,
         children: children.length ? children : [new Paragraph({})],
       },
     ],

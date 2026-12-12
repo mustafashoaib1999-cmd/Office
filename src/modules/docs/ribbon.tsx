@@ -1,5 +1,8 @@
 import { CaseSensitive, Baseline, Highlighter, Heading, MoveVertical, SquareDashed, RectangleVertical, RectangleHorizontal, FileText, Droplets } from 'lucide-react';
 import { TablePicker } from './TablePicker';
+import { SymbolPicker } from './SymbolPicker';
+import { setColumns } from './moreCommands';
+import { Columns2 } from 'lucide-react';
 import { inTable } from './commands';
 import { useWorkspace } from '../../state/workspace';
 import { getPage, setPage, PAPER, MARGINS, paperName, marginName, withPaper, withMargins, withOrientation, type PaperName, type MarginName } from './pageSetup';
@@ -198,12 +201,12 @@ export function docsRibbon(): RibbonTab[] {
       label: 'Insert',
       groups: [
         { label: 'Tables', items: [{ type: 'custom', render: () => <TablePicker /> }] },
-        { label: 'Illustrations', items: [{ type: 'command', id: 'docs.picture', size: 'large' }, { type: 'command', id: 'docs.shapes', size: 'large' }] },
+        { label: 'Illustrations', items: [{ type: 'command', id: 'docs.picture', size: 'large' }] },
         { label: 'Links', items: [{ type: 'command', id: 'docs.link', size: 'large' }] },
         { label: 'Header & Footer', items: [{ type: 'stack', items: [{ type: 'command', id: 'docs.header', label: true }, { type: 'command', id: 'docs.footer', label: true }, { type: 'command', id: 'docs.pageNumber', label: true }] }] },
-        { label: 'Text', items: [{ type: 'stack', items: [{ type: 'command', id: 'docs.textBox', label: true }, { type: 'command', id: 'docs.dateTime', label: true }, { type: 'command', id: 'docs.hr', label: true }] }, { type: 'command', id: 'docs.codeBlock', size: 'large' }] },
+        { label: 'Text', items: [{ type: 'stack', items: [{ type: 'command', id: 'docs.dateTime', label: true }, { type: 'command', id: 'docs.hr', label: true }] }, { type: 'command', id: 'docs.codeBlock', size: 'large' }] },
         { label: 'Pages', items: [{ type: 'command', id: 'docs.pageBreak', size: 'large' }] },
-        { label: 'Symbols', items: [{ type: 'stack', items: [{ type: 'command', id: 'docs.equation', label: true }, { type: 'command', id: 'docs.symbol', label: true }] }] },
+        { label: 'Symbols', items: [{ type: 'custom', render: () => <SymbolPicker /> }] },
       ],
     },
     {
@@ -238,11 +241,19 @@ export function docsRibbon(): RibbonTab[] {
                 onSelect: () => updatePage((p) => withPaper(p, n)),
               })),
             },
-            { type: 'command', id: 'docs.columns', size: 'large' },
+            {
+              type: 'menu', label: 'Columns', icon: Columns2, size: 'large', disabled: noEd,
+              items: () => [1, 2, 3].map((n) => ({
+                label: n === 1 ? 'One' : n === 2 ? 'Two' : 'Three',
+                checked: docId() ? (getPage(docId()!).columns ?? 1) === n : false,
+                onSelect: () => setColumns(n),
+              })),
+            },
           ],
         },
         { label: 'Breaks', items: [{ type: 'command', id: 'docs.pageBreak', size: 'large' }] },
-        { label: 'Page Background', items: [{ type: 'command', id: 'docs.watermark', size: 'large' }, { type: 'command', id: 'docs.borders', size: 'large' }, { type: 'command', id: 'docs.shading', size: 'large' }] },
+        { label: 'Paragraph', items: [{ type: 'command', id: 'docs.lineSpacing', size: 'large' }, { type: 'stack', items: [{ type: 'command', id: 'docs.indent', label: true }, { type: 'command', id: 'docs.outdent', label: true }] }] },
+        { label: 'Page Background', items: [{ type: 'command', id: 'docs.borders', size: 'large' }, { type: 'command', id: 'docs.shading', size: 'large' }] },
       ],
     },
     {
@@ -250,9 +261,7 @@ export function docsRibbon(): RibbonTab[] {
       label: 'References',
       groups: [
         { label: 'Table of Contents', items: [{ type: 'command', id: 'docs.toc', size: 'large' }] },
-        { label: 'Footnotes', items: [{ type: 'command', id: 'docs.footnote', size: 'large' }] },
-        { label: 'Citations & Bibliography', items: [{ type: 'command', id: 'docs.citation', size: 'large' }, { type: 'command', id: 'docs.bibliography', size: 'large' }] },
-        { label: 'Mailings', items: [{ type: 'command', id: 'docs.mailMerge', size: 'large' }] },
+        { label: 'Export', items: [{ type: 'command', id: 'docs.exportPdf', size: 'large' }] },
       ],
     },
     {
@@ -260,9 +269,7 @@ export function docsRibbon(): RibbonTab[] {
       label: 'Review',
       groups: [
         { label: 'Proofing', items: [{ type: 'command', id: 'docs.spellcheck', size: 'large' }, { type: 'command', id: 'docs.wordCount', size: 'large' }] },
-        { label: 'Comments', items: [{ type: 'command', id: 'docs.comment', size: 'large' }] },
-        { label: 'Tracking', items: [{ type: 'command', id: 'docs.trackChanges', size: 'large' }] },
-        { label: 'Protect', items: [{ type: 'command', id: 'docs.protect', size: 'large' }] },
+        { label: 'Find', items: [{ type: 'command', id: 'docs.find', size: 'large' }, { type: 'command', id: 'docs.replace', size: 'large' }] },
       ],
     },
     {

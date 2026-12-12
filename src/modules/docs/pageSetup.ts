@@ -6,6 +6,16 @@ export interface PageSetup {
   height: number;
   orientation: 'portrait' | 'landscape';
   margins: { top: number; right: number; bottom: number; left: number };
+  /** Plain-text header/footer repeated on every page; `{page}` and `{pages}` are fields. */
+  header?: HeaderFooter;
+  footer?: HeaderFooter;
+  /** Newspaper columns (2 or 3); absent means one. */
+  columns?: number;
+}
+
+export interface HeaderFooter {
+  text: string;
+  align: 'left' | 'center' | 'right';
 }
 
 export const PAPER = {

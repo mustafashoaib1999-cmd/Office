@@ -68,12 +68,50 @@ try {
   step('status bar word count and unsaved indicator');
   await shot('02-docs-editing');
 
+  // Find & Replace
+  await page.keyboard.press('Control+h');
+  await page.waitForSelector('.find-panel');
+  await page.fill('.find-panel input[aria-label="Find"]', 'region');
+  await page.waitForSelector('.search-hit');
+  await page.waitForFunction(() => /of 1/.test(document.querySelector('.find-count')?.textContent ?? ''));
+  assert.match(await page.locator('.find-count').innerText(), /of 1/);
+  await page.fill('[aria-label="Replace with"]', 'market');
+  await page.click('.find-panel button:has-text("Replace all")');
+  await page.waitForFunction(() => document.querySelector('.tessera-doc').innerText.includes('every market'));
+  await shot('03-find-replace');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.find-panel', { state: 'detached' });
+  step('Ctrl+H Find & Replace highlights matches and replaces all');
+
+  // Header & page numbers
   await page.click('.ribbon-tab:has-text("Insert")');
-  assert.ok(await page.locator('[data-command="docs.shapes"]').isDisabled());
-  step('planned features render disabled');
-  await page.hover('[data-command="docs.shapes"]', { force: true });
-  await page.waitForTimeout(800);
-  await shot('03-ribbon-insert-tooltip');
+  await page.click('[data-command="docs.pageNumber"]');
+  await page.waitForSelector('.hf-zone.footer.has-text');
+  assert.match(await page.locator('.hf-zone.footer').innerText(), /Page 1 of 1/);
+  await page.click('[data-command="docs.header"]');
+  await page.waitForSelector('.hf-zone.header.editing input');
+  await page.keyboard.type('Confidential');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.hf-zone.header').innerText(), 'Confidential');
+  step('Insert ▸ Page number and Header put text in the page margins');
+
+  // Paragraph indent (Ctrl+M on a non-list paragraph)
+  await page.click('.tessera-doc p >> nth=0');
+  await page.keyboard.press('Control+m');
+  assert.match(await page.locator('.tessera-doc p').first().getAttribute('style'), /margin-left: 48px/);
+  step('Ctrl+M indents a paragraph');
+
+  // Print / PDF uses the document page setup with header and footer
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  const css = await page.locator('#tessera-print-page').textContent();
+  assert.match(css, /size: 8\.500in 11\.000in/);
+  assert.match(css, /counter\(page\)/);
+  await page.emulateMedia({ media: 'print' });
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  await page.emulateMedia({ media: 'screen' });
+  assert.ok(pdf.length > 1000 && pdf.subarray(0, 4).toString() === '%PDF');
+  if (shots) (await import('node:fs')).writeFileSync(`${shots}/print.pdf`, pdf);
+  step('print/PDF output uses the page size, margins, header and footer');
   await page.click('.ribbon-tab:has-text("Home")');
 
   await page.keyboard.press('Alt+q');

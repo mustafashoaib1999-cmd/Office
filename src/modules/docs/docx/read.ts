@@ -311,6 +311,34 @@ function lineHeightFrom(pPr: Element | null): string | null {
   return String(Math.round(v * 100) / 100);
 }
 
+/** Indents (twips → px), spacing (twips → pt), shading and box borders from w:pPr. */
+export function paraFormat(pPr: Element | null, inList: boolean): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!pPr) return out;
+  const n = (v: string | null) => (v != null && v !== '' && isFinite(Number(v)) ? Number(v) : null);
+  const ind = kid(pPr, 'ind');
+  if (ind && !inList) {
+    const left = n(attr(ind, 'left') ?? attr(ind, 'start'));
+    const right = n(attr(ind, 'right') ?? attr(ind, 'end'));
+    const first = n(attr(ind, 'firstLine'));
+    const hanging = n(attr(ind, 'hanging'));
+    if (left) out.indentLeft = Math.round(left / 15);
+    if (right) out.indentRight = Math.round(right / 15);
+    if (hanging) out.firstLine = -Math.round(hanging / 15);
+    else if (first) out.firstLine = Math.round(first / 15);
+  }
+  const sp = kid(pPr, 'spacing');
+  const before = n(attr(sp, 'before'));
+  const after = n(attr(sp, 'after'));
+  if (before != null) out.spaceBefore = Math.round(before / 2) / 10;
+  if (after != null) out.spaceAfter = Math.round(after / 2) / 10;
+  const fill = attr(kid(pPr, 'shd'), 'fill');
+  if (fill && /^[0-9a-f]{6}$/i.test(fill) && fill.toUpperCase() !== 'FFFFFF') out.shading = `#${fill.toUpperCase()}`;
+  const bdr = kid(pPr, 'pBdr');
+  if (bdr && ['top', 'left', 'bottom', 'right'].every((side) => kid(bdr, side))) out.border = true;
+  return out;
+}
+
 async function paragraph(ctx: Ctx, p: Element): Promise<ParaInfo> {
   const pPr = kid(p, 'pPr');
   const styleId = attr(kid(pPr, 'pStyle'), 'val');
@@ -349,6 +377,7 @@ async function paragraph(ctx: Ctx, p: Element): Promise<ParaInfo> {
     const attrs: Record<string, unknown> = {};
     if (textAlign) attrs.textAlign = textAlign;
     if (lineHeight && block.type !== 'heading') attrs.lineHeight = lineHeight;
+    Object.assign(attrs, paraFormat(pPr, !!list));
     const para: JSONNode = {
       type: block.type === 'heading' ? 'heading' : 'paragraph',
       ...(block.type === 'heading' ? { attrs: { ...attrs, level: block.level } } : Object.keys(attrs).length ? { attrs } : {}),
@@ -455,12 +484,80 @@ async function blocks(ctx: Ctx, els: Element[]): Promise<JSONNode[]> {
   return out;
 }
 
+/**
+ * Default header/footer of the last section, as plain text (one line per paragraph joined with
+ * spaces) plus whether it contains a PAGE field. Rich content in them is reported as dropped.
+ */
+/** Paragraph text with PAGE / NUMPAGES fields turned into {page} / {pages} tokens. */
+export function fieldText(p: Element): string {
+  let out = '';
+  // Complex fields: begin → instrText → separate → (result) → end.
+  let state: 'none' | 'instr' | 'result' = 'none';
+  let instr = '';
+  const token = (i: string) => (/\bNUMPAGES\b/.test(i) ? '{pages}' : /\bPAGE\b/.test(i) ? '{page}' : null);
+  const walk = (el: Element) => {
+    for (const c of kids(el)) {
+      if (c.localName === 'fldSimple') {
+        const t = token(attr(c, 'instr') ?? '');
+        out += t ?? descendants(c, 't').map((x) => x.textContent ?? '').join('');
+      } else if (c.localName === 'fldChar') {
+        const type = attr(c, 'fldCharType');
+        if (type === 'begin') (state = 'instr'), (instr = '');
+        else if (type === 'separate') {
+          const t = token(instr);
+          if (t) out += t;
+          state = t ? 'result' : 'none';
+        } else if (type === 'end') {
+          if (state === 'instr') out += token(instr) ?? '';
+          state = 'none';
+        }
+      } else if (c.localName === 'instrText') {
+        if (state === 'instr') instr += c.textContent ?? '';
+      } else if (c.localName === 't') {
+        if (state !== 'result' && state !== 'instr') out += c.textContent ?? '';
+      } else if (c.localName === 'tab') {
+        out += ' ';
+      } else if (c.localName === 'r' || c.localName === 'hyperlink' || c.localName === 'smartTag' || c.localName === 'ins') {
+        walk(c);
+      }
+    }
+  };
+  walk(p);
+  return out;
+}
+
+async function headersFooters(ctx: Ctx, body: Element | null, page: PageSetup) {
+  const sects = body ? descendants(body, 'sectPr') : [];
+  const sect = sects[sects.length - 1] ?? null;
+  for (const kind of ['header', 'footer'] as const) {
+    const refs = kids(sect).filter((e) => e.localName === `${kind}Reference`);
+    const ref = refs.find((r) => (attr(r, 'type') ?? 'default') === 'default');
+    if (refs.length > (ref ? 1 : 0)) ctx.dropped.add('first-page and even-page headers/footers');
+    const rid = ref ? (ref.getAttribute('r:id') ?? ref.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')) : null;
+    const rel = rid ? ctx.rels.get(rid) : undefined;
+    if (!rel) continue;
+    const x = await readXml(ctx.zip, `word/${rel.target.replace(/^\/?word\//, '')}`);
+    if (!x) continue;
+    const root = x.documentElement;
+    if (descendants(root, 'drawing').length || descendants(root, 'tbl').length || descendants(root, 'pict').length) ctx.dropped.add(`pictures, shapes or tables in the ${kind}`);
+    const text = descendants(root, 'p')
+      .map(fieldText)
+      .filter((t) => t.trim())
+      .join('  ')
+      .trim();
+    const jc = attr(kid(kid(descendants(root, 'p')[0] ?? null, 'pPr'), 'jc'), 'val');
+    const align = jc === 'center' ? 'center' : jc === 'right' || jc === 'end' ? 'right' : 'left';
+    if (text) page[kind] = { text, align };
+  }
+}
+
 function pageSetup(body: Element | null): PageSetup {
   const sects = body ? descendants(body, 'sectPr') : [];
   const sect = sects[sects.length - 1] ?? null;
   const pgSz = kid(sect, 'pgSz');
   const pgMar = kid(sect, 'pgMar');
   const tw = (v: string | null, d: number) => (v && isFinite(Number(v)) ? Number(v) : d);
+  const cols = Number(attr(kid(sect, 'cols'), 'num') ?? 1);
   const width = tw(attr(pgSz, 'w'), DEFAULT_PAGE.width);
   const height = tw(attr(pgSz, 'h'), DEFAULT_PAGE.height);
   return {
@@ -473,6 +570,7 @@ function pageSetup(body: Element | null): PageSetup {
       bottom: tw(attr(pgMar, 'bottom'), DEFAULT_PAGE.margins.bottom),
       left: tw(attr(pgMar, 'left'), DEFAULT_PAGE.margins.left),
     },
+    ...(cols >= 2 && cols <= 6 ? { columns: cols } : {}),
   };
 }
 
@@ -495,14 +593,15 @@ export async function readDocx(data: Uint8Array): Promise<DocxReadResult> {
     images: new Map(),
     dropped: new Set(),
   };
-  if (Object.keys(zip.files).some((n) => /^word\/(header|footer)\d*\.xml$/.test(n))) ctx.dropped.add('headers and footers');
   if (zip.file('word/comments.xml')) ctx.dropped.add('comments');
 
   const body = kid(docXml.documentElement, 'body');
   const content = await blocks(ctx, kids(body));
+  const page = pageSetup(body);
+  await headersFooters(ctx, body, page);
   return {
     doc: { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] },
-    page: pageSetup(body),
+    page,
     dropped: [...ctx.dropped],
   };
 }

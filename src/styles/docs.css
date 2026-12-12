@@ -28,7 +28,10 @@
 @media print {
   @page { margin: 0; }
   body { background: #fff; overflow: visible; }
-  .rail, .topbar, .doc-tabs, .ribbon, .statusbar, .toasts, .backstage, .ruler-strip, .smooth-caret, .app-splash { display: none !important; }
+  .rail, .topbar, .doc-tabs, .ribbon, .statusbar, .toasts, .backstage, .ruler-strip, .smooth-caret, .app-splash, .hf-zone, .find-panel, .canvas-wrap > :not(.canvas) { display: none !important; }
+  .page { padding: 0 !important; }
+  .app, .main, .module-area, .module-shell, .canvas-wrap { display: block !important; }
+  .search-hit { background: none !important; }
   .app, .main, .module-area, .module-shell, .canvas { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
   .page { box-shadow: none !important; margin: 0 !important; width: auto !important; min-height: 0 !important; zoom: 1 !important; animation: none !important; }
   .tessera-doc p.is-editor-empty:first-child::before { content: none; }
@@ -58,3 +61,24 @@
   .tessera-doc .page-break { height: 0; margin: 0; border: 0; }
   .tessera-doc .page-break::after { content: none; }
 }
+
+/* ---------- paragraphs, search, header/footer, columns ---------- */
+.page { position: relative; }
+.page[data-columns='2'] .tessera-doc { column-count: 2; column-gap: 0.5in; }
+.page[data-columns='3'] .tessera-doc { column-count: 3; column-gap: 0.4in; }
+.tessera-doc p[data-toc] { color: #1f3d73; }
+.tessera-doc .search-hit { background: #ffe58a; border-radius: 1px; }
+.tessera-doc .search-hit.current { background: #ff9f43; }
+.tessera-doc.painting { cursor: copy; }
+.hf-zone {
+  position: absolute; min-height: 20px; padding: 2px 4px; font: 10pt Calibri, Carlito, Arial, sans-serif; color: #555;
+  border: 1px dashed transparent; border-radius: 2px; cursor: default; white-space: pre; overflow: hidden; text-overflow: ellipsis;
+  transition: border-color var(--dur-fast);
+}
+.hf-zone:hover { border-color: #c5cad3; }
+.hf-empty { opacity: 0; color: #9aa0aa; font-style: italic; transition: opacity var(--dur-fast); }
+.hf-zone:hover .hf-empty { opacity: 1; }
+.hf-zone.editing { border-color: var(--app, #2b62c9); background: #fff; }
+.hf-tag { position: absolute; left: -1px; top: -17px; font: 600 10px var(--font-ui); color: #fff; background: var(--app, #2b62c9); padding: 1px 6px; border-radius: 2px 2px 0 0; }
+.footer .hf-tag { top: auto; bottom: -17px; border-radius: 0 0 2px 2px; }
+.hf-input { width: 100%; border: 0; outline: none; font: inherit; color: #222; background: transparent; user-select: text; }
