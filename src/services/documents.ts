@@ -41,7 +41,7 @@ export async function refreshRecovery(): Promise<void> {
 }
 
 function untitledName(kind: DocKind): string {
-  const base = kind === 'docs' ? 'Document' : kind === 'grid' ? 'Workbook' : 'PDF';
+  const base = kind === 'docs' ? 'Document' : 'Workbook';
   const used = new Set(ws().docs.map((d) => d.title));
   for (let n = 1; ; n++) if (!used.has(`${base} ${n}`)) return `${base} ${n}`;
 }
@@ -88,7 +88,7 @@ export async function openWithDialog(kind?: DocKind): Promise<void> {
     defaultPath: settings().defaultSaveFolder ?? undefined,
     filters: [
       { name: 'Supported files', extensions: exts },
-      ...(['docs', 'grid', 'reader'] as DocKind[])
+      ...(['docs', 'grid'] as DocKind[])
         .filter((k) => !kind || k === kind)
         .map((k) => ({ name: `${KIND_NOUN[k][0].toUpperCase()}${KIND_NOUN[k].slice(1)}s`, extensions: openableExtensions(k) }))
         .filter((f) => f.extensions.length),

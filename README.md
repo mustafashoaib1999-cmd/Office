@@ -2,15 +2,14 @@
 
 A free, offline-first desktop suite for Windows and Linux:
 
-* **Tessera Docs**: word processor
-* **Tessera Grid**: spreadsheet *(Phase 3)*
-* **Tessera Reader**: PDF viewer and annotator *(Phase 4)*
-* Google Drive sync *(Phase 5)*
+* **Tessera Docs**: word processor (DOCX, HTML, TXT; print and save as PDF)
+* **Tessera Grid**: spreadsheet (XLSX, CSV, TSV; formulas, sort, filter, print)
 
-No subscriptions, accounts or cloud services are required. Built with Tauri 2, React, TypeScript, Rust and SQLite.
+No subscriptions, accounts or cloud services. Nothing is uploaded anywhere.
+Built with Tauri 2, React, TypeScript, Rust and SQLite.
 
 * Architecture and library licences: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-* What works today and what comes next: [`docs/PROGRESS.md`](docs/PROGRESS.md)
+* What works and what doesn't: [`docs/PROGRESS.md`](docs/PROGRESS.md)
 * Build and run: [`docs/BUILDING.md`](docs/BUILDING.md)
 
-Licence: GPL-3.0-or-later.
+Licence: GPL-3.0-or-later (required by the HyperFormula formula engine).

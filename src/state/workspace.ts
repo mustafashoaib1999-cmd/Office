@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { DocKind } from '../core/fileTypes';
 import type { RecentFile, RecoverySnapshot } from '../platform';
 
-export type ModuleId = 'home' | DocKind | 'drive' | 'settings';
+export type ModuleId = 'home' | DocKind | 'settings';
 
 export interface DocSession {
   id: string;
@@ -75,14 +75,14 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
 
 export function activeDoc(): DocSession | null {
   const s = useWorkspace.getState();
-  if (s.module !== 'docs' && s.module !== 'grid' && s.module !== 'reader') return null;
+  if (s.module !== 'docs' && s.module !== 'grid') return null;
   const id = s.activeByKind[s.module];
   return s.docs.find((d) => d.id === id) ?? null;
 }
 
 export function useActiveDoc(): DocSession | null {
   return useWorkspace((s) => {
-    if (s.module !== 'docs' && s.module !== 'grid' && s.module !== 'reader') return null;
+    if (s.module !== 'docs' && s.module !== 'grid') return null;
     const id = s.activeByKind[s.module];
     return s.docs.find((d) => d.id === id) ?? null;
   });

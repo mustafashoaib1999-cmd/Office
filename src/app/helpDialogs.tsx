@@ -2,7 +2,6 @@ import { showDialog } from '../state/ui';
 import { useCommands } from '../services/commands';
 import { formatShortcut } from '../core/shortcuts';
 import { platform } from '../platform';
-import { CURRENT_PHASE } from '../core/fileTypes';
 
 export function showShortcuts() {
   const cmds = [...useCommands.getState().commands.values()]
@@ -41,10 +40,10 @@ export async function showAbout() {
         <p>
           <strong>Tessera Office</strong> {info.version}
           <br />
-          Free documents, spreadsheets and PDFs — offline first.
+          Free documents and spreadsheets — offline first.
         </p>
         <p className="muted">
-          Development phase {CURRENT_PHASE} of 7 · Licensed GPL-3.0-or-later · Platform: {info.platform}
+          Licensed GPL-3.0-or-later · Platform: {info.platform}
           <br />
           Data folder: <code>{info.dataDir}</code>
         </p>

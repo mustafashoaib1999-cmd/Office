@@ -5,7 +5,7 @@
 
 import { extname } from './path';
 
-export type DocKind = 'docs' | 'grid' | 'reader';
+export type DocKind = 'docs' | 'grid';
 
 export interface FormatInfo {
   ext: string;
@@ -21,9 +21,6 @@ export interface FormatInfo {
   save: boolean;
 }
 
-/** The roadmap phase currently in progress. */
-export const CURRENT_PHASE = 2;
-
 export const FORMATS: Record<string, FormatInfo> = {
   docx: { ext: 'docx', kind: 'docs', label: 'Word document', openPhase: 2, savePhase: 2, open: true, save: true },
   doc: { ext: 'doc', kind: 'docs', label: 'Word 97–2003 document', openPhase: 2, savePhase: 2, open: false, save: false },
@@ -37,7 +34,6 @@ export const FORMATS: Record<string, FormatInfo> = {
   ods: { ext: 'ods', kind: 'grid', label: 'OpenDocument spreadsheet', openPhase: 3, savePhase: 3, open: false, save: false },
   csv: { ext: 'csv', kind: 'grid', label: 'Comma-separated values', openPhase: 3, savePhase: 3, open: true, save: true },
   tsv: { ext: 'tsv', kind: 'grid', label: 'Tab-separated values', openPhase: 3, savePhase: 3, open: true, save: true },
-  pdf: { ext: 'pdf', kind: 'reader', label: 'PDF document', openPhase: 4, savePhase: 4, open: false, save: false },
 };
 
 export function formatForPath(path: string): FormatInfo | null {
@@ -70,13 +66,11 @@ export function saveFormats(kind: DocKind): FormatInfo[] {
 export const KIND_LABEL: Record<DocKind, string> = {
   docs: 'Docs',
   grid: 'Grid',
-  reader: 'Reader',
 };
 
 export const KIND_NOUN: Record<DocKind, string> = {
   docs: 'document',
   grid: 'workbook',
-  reader: 'PDF',
 };
 
 /** Human explanation used when a format is recognised but not implemented yet. */
@@ -84,7 +78,7 @@ export function unsupportedReason(path: string): string | null {
   const f = formatForPath(path);
   if (!f) return `Tessera Office does not recognise “.${extname(path) || '?'}” files.`;
   if (!f.open) {
-    const modern = f.kind === 'docs' ? 'Word document (.docx)' : f.kind === 'grid' ? 'Excel workbook (.xlsx)' : 'PDF';
+    const modern = f.kind === 'docs' ? 'Word document (.docx)' : 'Excel workbook (.xlsx)';
     return `${f.label} files (.${f.ext}) can't be opened by Tessera Office. Save it as a ${modern} in the app that made it, then open that file.`;
   }
   return null;

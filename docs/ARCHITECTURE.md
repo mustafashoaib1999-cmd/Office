@@ -1,12 +1,16 @@
 # Tessera Office — Architecture Analysis
 
-Tessera Office is a free, offline-first desktop suite with three modules:
+Tessera Office is a free, offline-first desktop suite with two modules:
 
 | Module | Purpose | Primary format |
 |---|---|---|
 | **Tessera Docs** | Word processor | DOCX |
 | **Tessera Grid** | Spreadsheet | XLSX |
-| **Tessera Reader** | PDF viewer, annotator and page organizer | PDF |
+
+> **Scope change (December 2026).** The PDF Reader and Google Drive integration were dropped
+> at the owner's request. The sections below that describe them (§8, §9, §10, Drive and PDF
+> rows in §3) are kept only as a record of the original design; none of that code ships.
+> Nothing in the app talks to a server.
 
 The name, icons and colour identity are original. No Microsoft, Google or Adobe
 trademarks, logos or assets are used.
@@ -23,9 +27,8 @@ trademarks, logos or assets are used.
 │  │ rail     │ ├──────────────────────────────────────────────────────────────────────┤ │
 │  │ Home     │ │  Module workspace                                                     │ │
 │  │ Docs     │ │   Docs  → ProseMirror/TipTap editor + pagination layer               │ │
-│  │ Grid     │ │   Grid  → canvas virtualised grid + formula engine (Web Worker)      │ │
-│  │ Reader   │ │   Reader→ PDF.js renderer + annotation/text layers                   │ │
-│  │ Drive    │ ├──────────────────────────────────────────────────────────────────────┤ │
+│  │ Grid     │ │   Grid  → canvas virtualised grid + HyperFormula engine             │ │
+│  │          │ ├──────────────────────────────────────────────────────────────────────┤ │
 │  │ Settings │ │ Status bar                                                            │ │
 │  └──────────┘ └──────────────────────────────────────────────────────────────────────┘ │
 │  Shared services: command registry · shortcuts · toasts · dialogs · theme · sessions   │
@@ -36,9 +39,6 @@ trademarks, logos or assets are used.
 │ Rust core (src-tauri)                                                                   │
 │  storage.rs  SQLite (settings, recent files, recovery index, sync state)               │
 │  files.rs    atomic writes, rename/duplicate/delete, recovery snapshots, backups       │
-│  drive/      OAuth 2.0 PKCE loopback, Drive REST client, sync queue  (Phase 5)         │
-│  pdf/        qpdf / PDFium helpers for encryption, rasterising, printing (Phase 4/6)   │
-│  ocr/        Tesseract sidecar (Phase 6)                                                │
 └─────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -119,8 +119,6 @@ tessera-office/
 │  │  ├─ home/               launcher, recents, search
 │  │  ├─ docs/               Writer
 │  │  ├─ grid/               Spreadsheet
-│  │  ├─ reader/             PDF Reader
-│  │  ├─ drive/              Google Drive browser (Phase 5)
 │  │  └─ settings/
 │  ├─ styles/                design tokens, themes, animations
 │  └─ test/                  test setup
@@ -185,19 +183,23 @@ Migrations are applied in order by `storage.rs` using `schema_version`.
   Linux WebKitGTK and Windows WebView2 both expose native print dialogs.
 * **Spell check:** Hunspell dictionaries (LGPL/MPL, per-language) via `nspell` (MIT) in a worker.
 
-## 7. Spreadsheet (Tessera Grid) strategy
+## 7. Spreadsheet (Tessera Grid) strategy (as built)
 
-* **Grid:** custom `<canvas>` renderer with virtualisation (only visible cells drawn), overlay
-  DOM editor for in-cell editing, frozen panes, merges, selection ranges, fill handle.
-  Handles 1,048,576 × 16,384 address space; memory proportional to populated cells.
-* **Model:** sparse map per sheet `{ row → { col → Cell } }` + style table (deduplicated).
-* **Formula engine:** HyperFormula in a Web Worker so recalculation never blocks the UI.
-  All functions listed in the brief are supported by HyperFormula (DATEDIF, XLOOKUP, UNIQUE,
-  SORT, FILTER are verified in Phase 3 tests; any gaps are implemented as custom plugins).
-* **I/O:** ExcelJS (XLSX), SheetJS CE (XLS/ODS read), Papa-style CSV/TSV parser written in-house.
-* **Charts:** ECharts. **Pivot tables:** in-house grouping engine writing results to a sheet.
+* **Grid:** custom `<canvas>` renderer over a native scroll container; only visible cells are
+  drawn. A hidden textarea keeps keyboard/clipboard focus; an overlay textarea is the in-cell
+  editor. Frozen panes, merges, multi-range selection, fill handle, column/row resize and hide.
+  Row/column positions come from `Axis` (`layout.ts`), which binary-searches size overrides.
+* **Model:** sparse cells per sheet plus per-sheet metadata (sizes, merges, freeze, filter,
+  page setup) — `model.ts`, `engine.ts`.
+* **Formula engine:** HyperFormula 3.5.0 (pinned; 4.x is not GPL) on the main thread. Cross-sheet
+  references, absolute/relative references, sheet rename keeps formulas. The Insert Function
+  catalogue lists only functions HyperFormula really implements (`functions.ts`).
+* **I/O:** ExcelJS for XLSX (values, formulas, styles, number formats, merges, freeze, widths,
+  heights, hidden rows/cols, page setup); in-house CSV/TSV parser (UTF-8, Windows-1252 fallback).
+* **Not built:** charts, pivot tables, conditional formatting, comments, pictures, data
+  validation, XLS/ODS.
 
-## 8. PDF Reader (Tessera Reader) strategy
+## 8. PDF Reader (Tessera Reader) strategy — dropped, not built
 
 * **Rendering:** PDF.js (`pdfjs-dist`) in a worker. Virtualised page list: only pages near the
   viewport are rendered; canvases recycled. Text layer for selection/copy, find controller for
@@ -214,7 +216,7 @@ Migrations are applied in order by `storage.rs` using `schema_version`.
   qpdf; JavaScript in PDFs is **never executed** (PDF.js `enableScripting: false`); warnings shown
   for embedded files, launch actions and external links.
 
-## 9. Google Drive integration architecture
+## 9. Google Drive integration architecture — dropped, not built
 
 * **OAuth 2.0 for installed apps** with PKCE and a loopback redirect (`http://127.0.0.1:<random>`),
   handled entirely in Rust. No intermediary server.
@@ -230,7 +232,7 @@ Migrations are applied in order by `storage.rs` using `schema_version`.
   either creates a DOCX/XLSX alongside or re-imports into the Google file via `files.update`
   with conversion — the user chooses explicitly. Perfect fidelity is **not** promised.
 
-## 10. Offline synchronisation strategy
+## 10. Offline synchronisation strategy — dropped, not built
 
 * Every Drive file opened is mirrored into `<app-data>/drive-cache/<fileId>` with metadata in
   `drive_files` (remote `md5Checksum`, `version`, `modifiedTime`).
@@ -268,12 +270,12 @@ Migrations are applied in order by `storage.rs` using `schema_version`.
 
 ## 13. Roadmap
 
-| Phase | Scope | Exit criteria |
+| Phase | Scope | Status |
 |---|---|---|
-| 1 Foundation | Tauri shell, SQLite, settings, themes, ribbon, home, recents, open/save/autosave/recovery framework, shortcuts, command search, toasts | App launches on Linux & Windows; unit + UI smoke tests pass |
-| 2 Docs | Pagination, formatting, tables, images, headers/footers, DOCX import/export, PDF export, print | Round-trip test corpus passes |
-| 3 Grid | Canvas grid, editing, formatting, formula engine, sort/filter, charts, XLSX/CSV | Formula test suite + XLSX round-trip pass |
-| 4 Reader | Render, navigate, search, annotate, page management, save, print | PDF corpus tests pass |
-| 5 Drive | OAuth, browser, upload/download, sync queue, conflicts, offline | Mocked Drive API tests + manual test with real account |
-| 6 Advanced | Track changes, comments, pivots, OCR, forms, signatures, templates, mail merge | Feature tests |
-| 7 Distribution | Perf, security review, MSI/NSIS, AppImage/DEB/RPM, CI matrix | Installers built in CI on Windows + Linux |
+| 1 Foundation | Tauri shell, SQLite, settings, themes, ribbon, home, recents, open/save/autosave/recovery, shortcuts, command search | Done |
+| 2 Docs | Formatting, tables, images, headers/footers, DOCX import/export, PDF export via print | Done (see PROGRESS.md for gaps) |
+| 3 Grid | Canvas grid, editing, formatting, formulas, sort/filter, XLSX/CSV, print | Done (no charts) |
+| 4 Reader | — | Dropped |
+| 5 Drive | — | Dropped |
+| 6 Advanced | Track changes, comments, pivots, charts, templates | Not started |
+| 7 Distribution | Code signing, security review, CI installers | Installers configured in CI; signing not done |

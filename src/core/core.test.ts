@@ -34,7 +34,7 @@ describe('fileTypes', () => {
   it('maps extensions to modules', () => {
     expect(kindForPath('/a.docx')).toBe('docs');
     expect(kindForPath('/a.XLSX')).toBe('grid');
-    expect(kindForPath('/a.pdf')).toBe('reader');
+    expect(kindForPath('/a.pdf')).toBeNull();
     expect(kindForPath('/a.exe')).toBeNull();
   });
   it('reports what is actually implemented', () => {

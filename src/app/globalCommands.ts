@@ -1,6 +1,6 @@
 import {
-  FilePlus2, FolderOpen, Save, SaveAll, X, Printer, PenLine, Home, FileText, Sheet, FileType2, Settings as Cog,
-  Search, PanelTopClose, SunMoon, Keyboard, Info, ArrowRightLeft, Cloud,
+  FilePlus2, FolderOpen, Save, SaveAll, X, Printer, PenLine, Home, FileText, Sheet, Settings as Cog,
+  Search, PanelTopClose, SunMoon, Keyboard, Info, ArrowRightLeft,
 } from 'lucide-react';
 import { registerCommands, type Command } from '../services/commands';
 import { closeDoc, newDocument, openWithDialog, renameDoc, saveDoc } from '../services/documents';
@@ -34,7 +34,7 @@ export function registerGlobalCommands(): () => void {
       run: () => {
         const m = ws().module;
         useUi.getState().setBackstage(false);
-        newDocument(m === 'grid' || m === 'reader' ? m : 'docs');
+        newDocument(m === 'grid' ? 'grid' : 'docs');
       },
     },
     { id: 'file.newDocument', label: 'New blank document', category: 'File', icon: FileText, keywords: 'writer word', run: () => newDocument('docs') },
@@ -47,7 +47,6 @@ export function registerGlobalCommands(): () => void {
         return openWithDialog();
       },
     },
-    { id: 'file.openPdf', label: 'Open PDF…', category: 'File', icon: FileType2, plannedPhase: 4, run: () => {} },
     {
       id: 'file.save', label: 'Save', category: 'File', icon: Save, shortcut: 'Ctrl+S',
       enabled: () => !!activeDoc(),
@@ -97,8 +96,6 @@ export function registerGlobalCommands(): () => void {
     { id: 'view.home', label: 'Go to Home', category: 'View', icon: Home, shortcut: 'Ctrl+Shift+H', run: go('home') },
     { id: 'view.docs', label: 'Switch to Docs', category: 'View', icon: FileText, shortcut: 'Ctrl+Alt+1', keywords: 'writer word', run: go('docs') },
     { id: 'view.grid', label: 'Switch to Grid', category: 'View', icon: Sheet, shortcut: 'Ctrl+Alt+2', keywords: 'spreadsheet excel', run: go('grid') },
-    { id: 'view.reader', label: 'Switch to Reader', category: 'View', icon: FileType2, shortcut: 'Ctrl+Alt+3', keywords: 'pdf acrobat', run: go('reader') },
-    { id: 'view.drive', label: 'Google Drive', category: 'View', icon: Cloud, run: go('drive') },
     { id: 'view.settings', label: 'Settings', category: 'View', icon: Cog, shortcut: 'Ctrl+,', keywords: 'options preferences', run: go('settings') },
     {
       id: 'view.commandSearch', label: 'Search commands', category: 'View', icon: Search, shortcut: 'Alt+Q', altShortcuts: ['Ctrl+Shift+P'],

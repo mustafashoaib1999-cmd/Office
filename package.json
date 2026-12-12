@@ -19,7 +19,6 @@
     "app:build": "tauri build"
   },
   "dependencies": {
-    "@cantoo/pdf-lib": "2.11.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tiptap/extension-highlight": "^3.35.2",
@@ -38,7 +37,6 @@
     "hyperformula": "3.5.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.91.0",
-    "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"

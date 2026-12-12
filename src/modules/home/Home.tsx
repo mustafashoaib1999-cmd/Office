@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
-  FileText, Sheet, FileType2, FolderOpen, Pin, PinOff, Search, MoreHorizontal, RotateCcw, Trash2, Copy, PenLine,
-  ListX, Cloud, LifeBuoy,
+  FileText, Sheet, FolderOpen, Pin, PinOff, Search, MoreHorizontal, RotateCcw, Trash2, Copy, PenLine,
+  ListX, LifeBuoy,
 } from 'lucide-react';
 import { useWorkspace } from '../../state/workspace';
 import { useSettings } from '../../state/settings';
@@ -15,7 +15,7 @@ import { dirname, formatBytes, shortenPath } from '../../core/path';
 import { KIND_LABEL, type DocKind } from '../../core/fileTypes';
 import { toast } from '../../state/ui';
 
-const KIND_ICON = { docs: FileText, grid: Sheet, reader: FileType2 };
+const KIND_ICON = { docs: FileText, grid: Sheet };
 
 export function greeting(): string {
   const h = new Date().getHours();
@@ -137,20 +137,7 @@ export function Home() {
               <Sheet size={16} /> Blank workbook
             </div>
           </button>
-          <button
-            className="new-card"
-            style={{ '--i': 2, '--card': 'var(--reader)' } as React.CSSProperties}
-            disabled
-            title="The PDF reader arrives in roadmap Phase 4"
-          >
-            <div className="new-thumb">
-              <div className="paper pdf-paper">PDF</div>
-            </div>
-            <div className="new-label">
-              <FileType2 size={16} /> Open PDF <span className="soon">Phase 4</span>
-            </div>
-          </button>
-          <button className="new-card open-card" style={{ '--i': 3 } as React.CSSProperties} onClick={() => void openWithDialog()}>
+          <button className="new-card open-card" style={{ '--i': 2 } as React.CSSProperties} onClick={() => void openWithDialog()}>
             <div className="new-thumb">
               <FolderOpen size={34} strokeWidth={1.3} />
             </div>
@@ -163,7 +150,7 @@ export function Home() {
         <section className="recents" aria-label="Recent files">
           <div className="recents-head">
             <div className="chips" role="tablist">
-              {(['all', 'docs', 'grid', 'reader', 'pinned'] as Filter[]).map((f) => (
+              {(['all', 'docs', 'grid', 'pinned'] as Filter[]).map((f) => (
                 <button key={f} role="tab" aria-selected={filter === f} className={`chip${filter === f ? ' selected' : ''}`} onClick={() => setFilter(f)}>
                   {f === 'all' ? 'Recent' : f === 'pinned' ? 'Pinned' : KIND_LABEL[f]}
                 </button>
@@ -232,13 +219,6 @@ export function Home() {
           </div>
         </section>
 
-        <section className="drive-teaser">
-          <Cloud size={18} />
-          <span>
-            <strong>Google Drive</strong> · Not connected. Drive browsing and sync arrive in roadmap Phase 5. Everything you do
-            today stays on this computer.
-          </span>
-        </section>
       </div>
     </div>
   );

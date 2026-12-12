@@ -6,7 +6,6 @@ import { Backstage } from './Backstage';
 import { Home } from '../modules/home/Home';
 import { DocsWorkspace } from '../modules/docs/DocsWorkspace';
 import { GridWorkspace } from '../modules/grid/GridWorkspace';
-import { ModuleStart } from '../modules/start/ModuleStart';
 import { Settings } from '../modules/settings/Settings';
 import { DialogHost } from '../components/Dialogs';
 import { ToastHost } from '../components/Toasts';
@@ -20,8 +19,6 @@ const APP_COLOR: Record<string, string> = {
   home: 'var(--brand)',
   docs: 'var(--docs)',
   grid: 'var(--grid)',
-  reader: 'var(--reader)',
-  drive: 'var(--brand)',
   settings: 'var(--brand)',
 };
 
@@ -30,7 +27,7 @@ export function App() {
   const loaded = useSettings((s) => s.loaded);
   const docs = useWorkspace((s) => s.docs);
   // While a document is open in its module the start pane hides, like a desktop office editor.
-  const editing = useWorkspace((s) => (s.module === 'docs' || s.module === 'grid' || s.module === 'reader') && !!s.activeByKind[s.module]);
+  const editing = useWorkspace((s) => (s.module === 'docs' || s.module === 'grid') && !!s.activeByKind[s.module]);
   useTheme();
 
   // Keep the OS window title in sync and expose dirty state to the browser fallback.
@@ -57,7 +54,6 @@ export function App() {
           {module === 'home' && <Home />}
           {module === 'docs' && <DocsWorkspace />}
           {module === 'grid' && <GridWorkspace />}
-          {(module === 'reader' || module === 'drive') && <ModuleStart module={module} />}
           {module === 'settings' && <Settings />}
         </div>
         <Backstage />

@@ -315,6 +315,7 @@ try {
 
   await page.click('.sheet-add');
   assert.equal(await page.locator('.sheet-tab').count(), 2);
+  await page.waitForFunction(() => document.activeElement?.classList.contains('grid-ime'));
   await k.type('=Sheet1!D6*2'); await k.press('Enter');
   await goto('A1');
   assert.equal(await fx(), '=Sheet1!D6*2', 'formula typed on the new sheet');

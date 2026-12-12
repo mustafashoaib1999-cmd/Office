@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Info, FilePlus2, FolderOpen, Save, SaveAll, PenLine, Printer, X, Settings as Cog, FileText } from 'lucide-react';
+import { ArrowLeft, Info, FilePlus2, FolderOpen, Save, SaveAll, PenLine, Printer, X, Settings as Cog, FileText, Sheet } from 'lucide-react';
 import { useUi } from '../state/ui';
 import { useActiveDoc, useWorkspace } from '../state/workspace';
 import { runCommand, getCommand, isEnabled } from '../services/commands';
@@ -86,8 +86,19 @@ function BackstageView() {
                 </div>
                 Blank document
               </button>
+              <button
+                className="template-card"
+                onClick={() => {
+                  close();
+                  newDocument('grid');
+                }}
+              >
+                <div className="template-thumb grid-thumb">
+                  <Sheet size={28} />
+                </div>
+                Blank workbook
+              </button>
             </div>
-            <p className="muted">Workbooks arrive in Phase 3; document templates in Phase 6.</p>
           </>
         )}
         {page === 'open' && <OpenPage onDone={close} />}

@@ -1,11 +1,11 @@
-import { X, Plus, FileText, Sheet, FileType2 } from 'lucide-react';
+import { X, Plus, FileText, Sheet } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useWorkspace } from '../state/workspace';
 import { closeDoc, newDocument, renameDoc, saveDoc } from '../services/documents';
 import { openContextMenu } from '../components/Menu';
 import type { DocKind } from '../core/fileTypes';
 
-const ICON = { docs: FileText, grid: Sheet, reader: FileType2 };
+const ICON = { docs: FileText, grid: Sheet };
 
 export function DocTabs({ kind }: { kind: DocKind }) {
   const docs = useWorkspace(useShallow((s) => s.docs.filter((d) => d.kind === kind)));

@@ -39,7 +39,7 @@ export function Settings() {
     { v: 'system', label: 'System', icon: Monitor },
   ];
 
-  const qatCandidates = [...commands.values()].filter((c) => c.icon && !c.plannedPhase && /^(file|edit|view|docs)\./.test(c.id));
+  const qatCandidates = [...commands.values()].filter((c) => c.icon && !c.plannedPhase && /^(file|edit|view|docs|grid)\./.test(c.id));
 
   return (
     <div className="settings anim-module">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, FileText, Sheet, FileType2, CornerDownLeft } from 'lucide-react';
+import { Search, FileText, Sheet, CornerDownLeft } from 'lucide-react';
 import { useUi } from '../state/ui';
 import { useCommands, commandApplies, isEnabled, disabledReason, runCommand, type Command } from '../services/commands';
 import { useWorkspace } from '../state/workspace';
@@ -10,7 +10,7 @@ import { shortenPath } from '../core/path';
 import type { RecentFile } from '../platform';
 
 type Entry = { type: 'cmd'; cmd: Command } | { type: 'file'; file: RecentFile };
-const FILE_ICON = { docs: FileText, grid: Sheet, reader: FileType2 };
+const FILE_ICON = { docs: FileText, grid: Sheet };
 
 export function CommandPalette() {
   const open = useUi((s) => s.paletteOpen);
@@ -115,7 +115,7 @@ function Palette() {
               >
                 {c.icon ? <c.icon size={16} /> : <span style={{ width: 16 }} />}
                 <span className="palette-label">{c.label}</span>
-                <span className="palette-meta">{c.plannedPhase ? `Phase ${c.plannedPhase}` : c.category}</span>
+                <span className="palette-meta">{c.category}</span>
                 {c.shortcut && <kbd>{formatShortcut(c.shortcut)}</kbd>}
                 {i === sel && enabled && <CornerDownLeft size={13} className="muted" />}
               </div>
