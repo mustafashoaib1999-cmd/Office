@@ -1,0 +1,101 @@
+:root {
+  --font-ui: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', 'Ubuntu', 'Cantarell', 'Noto Sans', system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', 'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace;
+
+  --docs: #2b6be6;
+  --grid: #13955f;
+  --reader: #e0434f;
+
+  --accent: #2563eb;
+  --accent-hover: #1d4fd0;
+  --accent-soft: #2563eb1f;
+  --accent-softer: #2563eb12;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 260ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+
+  --rail-w: 72px;
+  --topbar-h: 40px;
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f4f7;
+  --bg-elev: #ffffff;
+  --bg-sunken: #eceef2;
+  --bg-hover: #0000000d;
+  --bg-active: #00000017;
+  --rail-bg: #eaecf1;
+  --ribbon-bg: #ffffff;
+  --canvas: #e9ebef;
+  --page: #ffffff;
+  --text: #1c1f26;
+  --text-2: #4b5160;
+  --text-3: #7a8190;
+  --border: #dfe2e8;
+  --border-strong: #c8ccd5;
+  --shadow-sm: 0 1px 2px #0f172a14;
+  --shadow: 0 2px 6px #0f172a14, 0 8px 24px #0f172a12;
+  --shadow-lg: 0 8px 20px #0f172a1f, 0 24px 60px #0f172a24;
+  --page-shadow: 0 1px 3px #0f172a26, 0 4px 14px #0f172a14;
+  --scrim: #0f172a59;
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #c62828;
+  --info: #1d4ed8;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1b1d22;
+  --bg-elev: #25282e;
+  --bg-sunken: #16181c;
+  --bg-hover: #ffffff12;
+  --bg-active: #ffffff1f;
+  --rail-bg: #141619;
+  --ribbon-bg: #24272d;
+  --canvas: #121417;
+  --page: #ffffff;
+  --text: #e8eaee;
+  --text-2: #b4b9c4;
+  --text-3: #858b97;
+  --border: #353941;
+  --border-strong: #464b55;
+  --shadow-sm: 0 1px 2px #0006;
+  --shadow: 0 2px 6px #0005, 0 8px 24px #0006;
+  --shadow-lg: 0 8px 20px #0007, 0 24px 60px #0009;
+  --page-shadow: 0 2px 10px #000a;
+  --scrim: #000000a0;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --info: #60a5fa;
+  --docs: #5b8ff5;
+  --grid: #34c088;
+  --reader: #f06873;
+}
+
+[data-motion='reduce'] *,
+[data-motion='reduce'] *::before,
+[data-motion='reduce'] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 1ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
