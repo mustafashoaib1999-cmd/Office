@@ -59,8 +59,15 @@ export function createTauriPlatform(): Platform {
       let disposed = false;
       win
         .onCloseRequested(async (event) => {
-          event.preventDefault();
-          if (await handler()) await win.destroy();
+          // Tauri destroys the window after this handler unless we prevent it,
+          // so only block closing when the user cancelled (e.g. unsaved changes).
+          let allow = true;
+          try {
+            allow = await handler();
+          } catch (e) {
+            console.error('close handler failed; closing anyway', e);
+          }
+          if (!allow) event.preventDefault();
         })
         .then((u) => (disposed ? u() : (unlisten = u)));
       return () => {
