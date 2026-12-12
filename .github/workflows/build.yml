@@ -10,6 +10,9 @@ jobs:
             bundles: deb,rpm,appimage
           - os: windows-latest
             bundles: nsis,msi
+          - os: windows-11-arm
+            bundles: nsis
+            name: Windows-ARM64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -27,5 +30,5 @@ jobs:
       - run: npx tauri build --bundles ${{ matrix.bundles }}
       - uses: actions/upload-artifact@v4
         with:
-          name: tessera-${{ runner.os }}
+          name: tessera-${{ matrix.name || runner.os }}
           path: src-tauri/target/release/bundle/
