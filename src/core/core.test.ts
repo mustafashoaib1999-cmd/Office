@@ -37,17 +37,18 @@ describe('fileTypes', () => {
     expect(kindForPath('/a.pdf')).toBe('reader');
     expect(kindForPath('/a.exe')).toBeNull();
   });
-  it('reports phase availability honestly', () => {
-    expect(canOpen('/a.html', 1)).toBe(true);
-    expect(canOpen('/a.docx', 1)).toBe(false);
-    expect(canOpen('/a.docx', 2)).toBe(true);
-    expect(canSave('txt', 1)).toBe(true);
-    expect(canSave('xls', 7)).toBe(false);
-    expect(openableExtensions('docs', 1).sort()).toEqual(['htm', 'html', 'txt']);
-    expect(saveFormats('docs', 1).map((f) => f.ext)).toEqual(['html', 'txt']);
-    expect(unsupportedReason('/a.pdf', 1)).toMatch(/Phase 4/);
-    expect(unsupportedReason('/a.zzz', 1)).toMatch(/does not recognise/);
-    expect(unsupportedReason('/a.txt', 1)).toBeNull();
+  it('reports what is actually implemented', () => {
+    expect(canOpen('/a.html')).toBe(true);
+    expect(canOpen('/a.docx')).toBe(true);
+    expect(canOpen('/a.odt')).toBe(false);
+    expect(canOpen('/a.xlsx')).toBe(false);
+    expect(canSave('docx')).toBe(true);
+    expect(canSave('xls')).toBe(false);
+    expect(openableExtensions('docs').sort()).toEqual(['docx', 'htm', 'html', 'txt']);
+    expect(saveFormats('docs').map((f) => f.ext)).toEqual(['docx', 'html', 'txt']);
+    expect(unsupportedReason('/a.pdf')).toMatch(/Phase 4/);
+    expect(unsupportedReason('/a.zzz')).toMatch(/does not recognise/);
+    expect(unsupportedReason('/a.txt')).toBeNull();
   });
 });
 

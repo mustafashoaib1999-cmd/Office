@@ -33,3 +33,28 @@
   .page { box-shadow: none !important; margin: 0 !important; width: auto !important; min-height: 0 !important; zoom: 1 !important; animation: none !important; }
   .tessera-doc p.is-editor-empty:first-child::before { content: none; }
 }
+
+/* ---------- tables, images, page breaks ---------- */
+.tessera-doc table { border-collapse: collapse; table-layout: fixed; margin: 6pt 0 10pt; overflow: hidden; }
+.tessera-doc td, .tessera-doc th { border: 1px solid #8e939c; padding: 3pt 6pt; vertical-align: top; position: relative; min-width: 1em; }
+.tessera-doc th { background: #f2f4f7; font-weight: 600; text-align: left; }
+.tessera-doc td p, .tessera-doc th p { margin: 0; }
+.tessera-doc .selectedCell::after { content: ''; position: absolute; inset: 0; background: #2563eb26; pointer-events: none; }
+.tessera-doc .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: -2px; width: 4px; background: #2563eb; pointer-events: none; }
+.tessera-doc.resize-cursor { cursor: col-resize; }
+.tessera-doc .tableWrapper { overflow-x: auto; }
+.tessera-doc img { max-width: 100%; height: auto; vertical-align: bottom; }
+.tessera-doc img.ProseMirror-selectednode { outline: 2px solid #2563eb; outline-offset: 1px; }
+.tessera-doc .page-break {
+  position: relative; height: 22px; margin: 10pt -0.4in; border-top: 1px dashed #b5bac3; cursor: default;
+}
+.tessera-doc .page-break::after {
+  content: 'Page break'; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #fff;
+  padding: 0 8px; font: 11px var(--font-ui); color: #8a909b;
+}
+.tessera-doc .page-break.ProseMirror-selectednode { border-top-color: #2563eb; }
+
+@media print {
+  .tessera-doc .page-break { height: 0; margin: 0; border: 0; }
+  .tessera-doc .page-break::after { content: none; }
+}

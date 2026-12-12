@@ -1,4 +1,8 @@
-import { CaseSensitive, Baseline, Highlighter, Heading, MoveVertical } from 'lucide-react';
+import { CaseSensitive, Baseline, Highlighter, Heading, MoveVertical, SquareDashed, RectangleVertical, RectangleHorizontal, FileText, Droplets } from 'lucide-react';
+import { TablePicker } from './TablePicker';
+import { inTable } from './commands';
+import { useWorkspace } from '../../state/workspace';
+import { getPage, setPage, PAPER, MARGINS, paperName, marginName, withPaper, withMargins, withOrientation, type PaperName, type MarginName } from './pageSetup';
 import type { RibbonTab } from '../../components/Ribbon';
 import type { MenuItem } from '../../components/Menu';
 import { activeEditor } from './registry';
@@ -26,6 +30,19 @@ const HIGHLIGHTS = [
 ];
 
 const ed = () => activeEditor();
+const docId = () => useWorkspace.getState().activeByKind.docs;
+
+/** Change page setup for the active document; marks it edited so the change is saved. */
+function updatePage(fn: (p: ReturnType<typeof getPage>) => ReturnType<typeof getPage>) {
+  const id = docId();
+  if (!id) return;
+  setPage(id, fn(getPage(id)));
+  useWorkspace.getState().markEdited(id);
+}
+const SHADES = [
+  ['#DDEBF7', 'Light blue'], ['#E2EFDA', 'Light green'], ['#FFF2CC', 'Light yellow'], ['#FCE4D6', 'Light orange'],
+  ['#EDEDED', 'Light grey'], ['#D9D9D9', 'Grey'], ['#BDD7EE', 'Blue'], ['#C6E0B4', 'Green'],
+];
 const noEd = () => !ed() || !ed()!.isEditable;
 
 function swatchItems(list: string[][], apply: (c: string) => void, clear: { label: string; run: () => void }): MenuItem[] {
@@ -180,7 +197,7 @@ export function docsRibbon(): RibbonTab[] {
       id: 'insert',
       label: 'Insert',
       groups: [
-        { label: 'Tables', items: [{ type: 'command', id: 'docs.table', size: 'large' }] },
+        { label: 'Tables', items: [{ type: 'custom', render: () => <TablePicker /> }] },
         { label: 'Illustrations', items: [{ type: 'command', id: 'docs.picture', size: 'large' }, { type: 'command', id: 'docs.shapes', size: 'large' }] },
         { label: 'Links', items: [{ type: 'command', id: 'docs.link', size: 'large' }] },
         { label: 'Header & Footer', items: [{ type: 'stack', items: [{ type: 'command', id: 'docs.header', label: true }, { type: 'command', id: 'docs.footer', label: true }, { type: 'command', id: 'docs.pageNumber', label: true }] }] },
@@ -193,7 +210,38 @@ export function docsRibbon(): RibbonTab[] {
       id: 'layout',
       label: 'Layout',
       groups: [
-        { label: 'Page Setup', items: [{ type: 'command', id: 'docs.margins', size: 'large' }, { type: 'command', id: 'docs.orientation', size: 'large' }, { type: 'command', id: 'docs.size', size: 'large' }, { type: 'command', id: 'docs.columns', size: 'large' }] },
+        {
+          label: 'Page Setup',
+          items: [
+            {
+              type: 'menu', label: 'Margins', icon: SquareDashed, size: 'large', disabled: noEd,
+              items: () => (Object.keys(MARGINS) as MarginName[]).map((m) => ({
+                label: MARGINS[m].label,
+                checked: docId() ? marginName(getPage(docId()!)) === m : false,
+                onSelect: () => updatePage((p) => withMargins(p, m)),
+              })),
+            },
+            {
+              type: 'menu', label: 'Orientation', icon: RectangleHorizontal, size: 'large', disabled: noEd,
+              items: () => (['portrait', 'landscape'] as const).map((o) => ({
+                label: o === 'portrait' ? 'Portrait' : 'Landscape',
+                icon: o === 'portrait' ? RectangleVertical : RectangleHorizontal,
+                checked: docId() ? getPage(docId()!).orientation === o : false,
+                onSelect: () => updatePage((p) => withOrientation(p, o)),
+              })),
+            },
+            {
+              type: 'menu', label: 'Size', icon: FileText, size: 'large', disabled: noEd,
+              items: () => (Object.keys(PAPER) as PaperName[]).map((n) => ({
+                label: PAPER[n].label,
+                checked: docId() ? paperName(getPage(docId()!)) === n : false,
+                onSelect: () => updatePage((p) => withPaper(p, n)),
+              })),
+            },
+            { type: 'command', id: 'docs.columns', size: 'large' },
+          ],
+        },
+        { label: 'Breaks', items: [{ type: 'command', id: 'docs.pageBreak', size: 'large' }] },
         { label: 'Page Background', items: [{ type: 'command', id: 'docs.watermark', size: 'large' }, { type: 'command', id: 'docs.borders', size: 'large' }, { type: 'command', id: 'docs.shading', size: 'large' }] },
       ],
     },
@@ -224,6 +272,26 @@ export function docsRibbon(): RibbonTab[] {
         { label: 'Views', items: [{ type: 'command', id: 'docs.readMode', size: 'large' }] },
         { label: 'Show', items: [{ type: 'command', id: 'docs.ruler', label: true }] },
         { label: 'Zoom', items: [{ type: 'command', id: 'docs.zoomIn', size: 'large' }, { type: 'command', id: 'docs.zoomOut', size: 'large' }, { type: 'command', id: 'docs.zoom100', size: 'large' }] },
+      ],
+    },
+    {
+      id: 'table',
+      label: 'Table',
+      contextual: inTable,
+      groups: [
+        { label: 'Rows & Columns', items: [{ type: 'command', id: 'docs.rowAbove', size: 'large' }, { type: 'command', id: 'docs.rowBelow', size: 'large' }, { type: 'stack', items: [{ type: 'command', id: 'docs.colLeft', label: true }, { type: 'command', id: 'docs.colRight', label: true }] }] },
+        { label: 'Delete', items: [{ type: 'stack', items: [{ type: 'command', id: 'docs.deleteRow', label: true }, { type: 'command', id: 'docs.deleteCol', label: true }, { type: 'command', id: 'docs.deleteTable', label: true }] }] },
+        { label: 'Merge', items: [{ type: 'command', id: 'docs.mergeCells', size: 'large' }, { type: 'command', id: 'docs.splitCell', size: 'large' }] },
+        {
+          label: 'Style',
+          items: [
+            { type: 'command', id: 'docs.headerRow', size: 'large' },
+            {
+              type: 'split', id: 'docs.cellShading', icon: Droplets, size: 'large', swatch: () => view().cellShading,
+              menu: () => swatchItems(SHADES, (c) => { view().set({ cellShading: c }); ed()?.chain().focus().setCellAttribute('backgroundColor', c).run(); }, { label: 'No colour', run: () => ed()?.chain().focus().setCellAttribute('backgroundColor', null).run() }),
+            },
+          ],
+        },
       ],
     },
     {

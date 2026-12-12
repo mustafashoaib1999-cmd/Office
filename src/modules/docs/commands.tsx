@@ -3,7 +3,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, IndentDecrease, IndentIncrease,
   Undo2, Redo2, Scissors, Copy, ClipboardPaste, TextSelect, Link, Minus, CalendarClock, Quote,
   Table, Image, Shapes, Omega, Sigma, PanelTop, PanelBottom, Hash, FileX2, TextCursorInput,
-  RectangleVertical, Columns2, Ruler, ListTree, BookMarked, Footprints, SpellCheck, MessageSquarePlus,
+  Columns2, Ruler, ListTree, BookMarked, Footprints, SpellCheck, MessageSquarePlus,
   GitCompareArrows, Lock, ZoomIn, ZoomOut, Scan, BookOpen, Search, Replace, Type, CaseSensitive, Paintbrush,
   SquareDashed, Droplets, Code, MoveVertical, FileDown, Mail, LibraryBig,
 } from 'lucide-react';
@@ -13,6 +13,59 @@ import { activeEditor } from './registry';
 import { useDocsView } from './viewState';
 import { promptDialog, showDialog, toast } from '../../state/ui';
 import { bumpFontSize } from './extensions';
+import { platform } from '../../platform';
+import { basename, extname } from '../../core/path';
+import { imageSize } from './docx/imageSize';
+import { getPage } from './pageSetup';
+import { useWorkspace } from '../../state/workspace';
+import {
+  BetweenHorizontalStart, BetweenHorizontalEnd, BetweenVerticalStart, BetweenVerticalEnd, Rows3, Columns3, TableCellsMerge,
+  TableCellsSplit, Trash2, PanelTopDashed,
+} from 'lucide-react';
+
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+const IMAGE_MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp' };
+
+function toBase64(b: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/** Pick image files and insert them at the cursor, scaled to fit the page width. */
+export async function insertPictures(e: Editor) {
+  const paths = await platform().openDialog({
+    title: 'Insert picture',
+    multiple: true,
+    filters: [{ name: 'Images', extensions: Object.keys(IMAGE_MIME) }],
+  });
+  if (!paths) return;
+  const id = useWorkspace.getState().activeByKind.docs!;
+  const page = getPage(id);
+  const maxW = (page.width - page.margins.left - page.margins.right) / 15;
+  for (const path of paths) {
+    try {
+      const bytes = await platform().readFile(path);
+      if (bytes.length > MAX_IMAGE_BYTES) throw new Error('Pictures larger than 25 MB are not supported.');
+      const info = imageSize(bytes);
+      if (!info) throw new Error('This file is not a PNG, JPEG, GIF or BMP image.');
+      const scale = Math.min(1, maxW / info.width);
+      e.chain().focus().insertContent({
+        type: 'image',
+        attrs: {
+          src: `data:${IMAGE_MIME[extname(path)] ?? 'image/png'};base64,${toBase64(bytes)}`,
+          alt: basename(path),
+          width: Math.round(info.width * scale),
+          height: Math.round(info.height * scale),
+        },
+      }).run();
+    } catch (err) {
+      toast('error', `Couldn't insert ${basename(path)}`, err instanceof Error ? err.message : String(err));
+    }
+  }
+}
+
+export const inTable = () => !!activeEditor()?.isActive('table');
 
 const ed = () => activeEditor();
 const editable = () => {
@@ -201,6 +254,27 @@ export function registerDocsCommands(): () => void {
       { enabled: () => !!ed(), active: () => view().readMode, description: 'Make the document read-only while you read.' },
     ),
 
+    cmd('docs.table', 'Table', Table, () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), { description: 'Insert a table. Use the arrow for a size picker.' }),
+    cmd('docs.picture', 'Pictures', Image, (e) => insertPictures(e), { description: 'Insert pictures from this computer (PNG, JPEG, GIF, BMP).' }),
+    cmd('docs.pageBreak', 'Page break', FileX2, () => chain().insertContent({ type: 'pageBreak' }).run(), { shortcut: 'Ctrl+Enter', description: 'Start the next content on a new page.' }),
+    cmd('docs.rowAbove', 'Insert above', BetweenHorizontalStart, () => chain().addRowBefore().run(), { enabled: () => editable() && inTable() }),
+    cmd('docs.rowBelow', 'Insert below', BetweenHorizontalEnd, () => chain().addRowAfter().run(), { enabled: () => editable() && inTable() }),
+    cmd('docs.colLeft', 'Insert left', BetweenVerticalStart, () => chain().addColumnBefore().run(), { enabled: () => editable() && inTable() }),
+    cmd('docs.colRight', 'Insert right', BetweenVerticalEnd, () => chain().addColumnAfter().run(), { enabled: () => editable() && inTable() }),
+    cmd('docs.deleteRow', 'Delete rows', Rows3, () => chain().deleteRow().run(), { enabled: () => editable() && inTable() }),
+    cmd('docs.deleteCol', 'Delete columns', Columns3, () => chain().deleteColumn().run(), { enabled: () => editable() && inTable() }),
+    cmd('docs.deleteTable', 'Delete table', Trash2, () => chain().deleteTable().run(), { enabled: () => editable() && inTable() }),
+    cmd('docs.mergeCells', 'Merge cells', TableCellsMerge, () => chain().mergeCells().run(), { enabled: () => editable() && inTable() && ed()!.can().mergeCells(), description: 'Select several cells by dragging, then merge them.' }),
+    cmd('docs.splitCell', 'Split cell', TableCellsSplit, () => chain().splitCell().run(), { enabled: () => editable() && inTable() && ed()!.can().splitCell() }),
+    cmd('docs.headerRow', 'Header row', PanelTopDashed, () => chain().toggleHeaderRow().run(), { enabled: () => editable() && inTable() }),
+    cmd(
+      'docs.cellShading',
+      'Cell shading',
+      Droplets,
+      () => chain().setCellAttribute('backgroundColor', view().cellShading).run(),
+      { enabled: () => editable() && inTable(), description: 'Fill the selected cells with the last-used colour.' },
+    ),
+
     // Planned features — shown disabled with the phase they arrive in.
     planned('docs.find', 'Find', Search, 2),
     planned('docs.replace', 'Replace', Replace, 2),
@@ -208,19 +282,13 @@ export function registerDocsCommands(): () => void {
     planned('docs.lineSpacing', 'Line & paragraph spacing', MoveVertical, 2),
     planned('docs.borders', 'Borders', SquareDashed, 2),
     planned('docs.shading', 'Shading', Droplets, 2),
-    planned('docs.table', 'Table', Table, 2),
-    planned('docs.picture', 'Pictures', Image, 2),
     planned('docs.shapes', 'Shapes', Shapes, 2),
     planned('docs.symbol', 'Symbol', Omega, 2),
     planned('docs.equation', 'Equation', Sigma, 6),
     planned('docs.header', 'Header', PanelTop, 2),
     planned('docs.footer', 'Footer', PanelBottom, 2),
     planned('docs.pageNumber', 'Page number', Hash, 2),
-    planned('docs.pageBreak', 'Page break', FileX2, 2),
     planned('docs.textBox', 'Text box', TextCursorInput, 2),
-    planned('docs.margins', 'Margins', SquareDashed, 2),
-    planned('docs.orientation', 'Orientation', RectangleVertical, 2),
-    planned('docs.size', 'Size', RectangleVertical, 2),
     planned('docs.columns', 'Columns', Columns2, 2),
     planned('docs.watermark', 'Watermark', Droplets, 2),
     planned('docs.toc', 'Table of contents', ListTree, 6),

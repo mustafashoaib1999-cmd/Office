@@ -7,11 +7,11 @@ import { useWorkspace } from '../../state/workspace';
  * history and selection survive tab switches. */
 const editors = new Map<string, Editor>();
 
-export function createEditor(id: string, html: string): Editor {
+export function createEditor(id: string, content: string | Record<string, unknown>): Editor {
   editors.get(id)?.destroy();
   const editor = new Editor({
     extensions: docsExtensions(),
-    content: html || '<p></p>',
+    content: content || '<p></p>',
     editorProps: {
       attributes: { class: 'tessera-doc', spellcheck: 'true', 'aria-label': 'Document body' },
     },

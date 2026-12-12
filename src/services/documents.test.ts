@@ -117,9 +117,16 @@ describe('document lifecycle', () => {
   });
 
   it('refuses formats from later phases with an explanation', async () => {
-    await mem().writeFile('/docs/report.docx', new Uint8Array([1, 2, 3]));
-    expect(await openPath('/docs/report.docx')).toBeNull();
-    expect(useUi.getState().toasts.at(-1)!.message).toMatch(/Phase 2/);
+    await mem().writeFile('/docs/budget.xlsx', new Uint8Array([1, 2, 3]));
+    expect(await openPath('/docs/budget.xlsx')).toBeNull();
+    expect(useUi.getState().toasts.at(-1)!.message).toMatch(/Phase 3/);
+  });
+
+  it('reports a damaged DOCX instead of crashing', async () => {
+    await mem().writeFile('/docs/broken.docx', new Uint8Array([1, 2, 3]));
+    expect(await openPath('/docs/broken.docx')).toBeNull();
+    expect(useUi.getState().toasts.at(-1)!.message).toMatch(/not a valid DOCX/);
+    expect(useWorkspace.getState().docs).toHaveLength(0);
   });
 
   it('opening the same file twice activates the existing tab', async () => {
@@ -144,7 +151,7 @@ describe('document lifecycle', () => {
     await autosaveTick(Date.now() + 60_000);
     const snaps = await mem().recoveryList();
     expect(snaps).toHaveLength(1);
-    expect(snaps[0]).toMatchObject({ id: doc.id, name: 'Document 1', kind: 'docs', format: 'html' });
+    expect(snaps[0]).toMatchObject({ id: doc.id, name: 'Document 1', kind: 'docs', format: 'tessera-json' });
 
     // Simulate a crash: the in-memory session vanishes but the snapshot remains.
     docsAdapter.dispose(doc.id);

@@ -144,7 +144,7 @@ export async function openPath(path: string): Promise<DocSession | null> {
     lastSavedAt: Date.now(),
   });
   try {
-    adapter.load(s.id, data, s.format);
+    await adapter.load(s.id, data, s.format);
   } catch (e) {
     adapter.dispose(s.id);
     toast('error', `Couldn't open ${basename(path)}`, errorMessage(e));
@@ -219,7 +219,7 @@ export async function saveDoc(id: string, opts: { saveAs?: boolean; silent?: boo
   const revision = doc.revision;
   ws().updateDoc(id, { saving: true });
   try {
-    const data = adapter.serialize(id, format);
+    const data = await adapter.serialize(id, format);
     const st = await platform().writeFile(path, data);
     const after = getDoc(id);
     ws().updateDoc(id, {
@@ -387,12 +387,12 @@ export async function restoreSnapshot(snap: RecoverySnapshot): Promise<DocSessio
       id: snap.id,
       title: snap.name,
       path: snap.originalPath,
-      format: FORMATS[originalFmt] ? originalFmt : snap.format,
+      format: FORMATS[originalFmt]?.save ? originalFmt : adapter.defaultFormat,
       dirty: true,
       revision: 1,
       lastRecoveryAt: snap.savedAt,
     });
-    adapter.load(s.id, data, snap.format);
+    await adapter.load(s.id, data, snap.format);
     ws().addDoc(s);
     snapshotRevision.set(s.id, s.revision);
     await refreshRecovery();

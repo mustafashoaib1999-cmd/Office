@@ -69,9 +69,9 @@ try {
   await shot('02-docs-editing');
 
   await page.click('.ribbon-tab:has-text("Insert")');
-  assert.ok(await page.locator('[data-command="docs.table"]').isDisabled());
+  assert.ok(await page.locator('[data-command="docs.shapes"]').isDisabled());
   step('planned features render disabled');
-  await page.hover('[data-command="docs.table"]', { force: true });
+  await page.hover('[data-command="docs.shapes"]', { force: true });
   await page.waitForTimeout(800);
   await shot('03-ribbon-insert-tooltip');
   await page.click('.ribbon-tab:has-text("Home")');
@@ -111,6 +111,50 @@ try {
   await shot('07-unsaved-dialog');
   await page.click('.modal >> text=Cancel');
   assert.equal(await page.locator('.doc-tab').count(), 1);
+
+  // ---- Phase 2: tables, layout, DOCX ----
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Enter');
+  await page.click('.ribbon-tab:has-text("Insert")');
+  await page.click('[data-command="docs.tablePicker"]');
+  await page.hover('[aria-label="2 by 3 table"]');
+  assert.match(await page.locator('.table-picker-label').innerText(), /3 × 2 table/);
+  await page.click('[aria-label="2 by 3 table"]');
+  assert.equal(await page.locator('.tessera-doc table tr').count(), 2);
+  assert.equal(await page.locator('.tessera-doc table tr').first().locator('th').count(), 3);
+  step('Insert ▸ Table grid picker inserts a 3×2 table');
+  await page.keyboard.type('Region');
+  await page.waitForSelector('.ribbon-tab.contextual:has-text("Table")');
+  await page.click('.ribbon-tab:has-text("Table")');
+  await page.click('[data-command="docs.rowBelow"]');
+  assert.equal(await page.locator('.tessera-doc table tr').count(), 3);
+  step('contextual Table tab appears and adds a row');
+  await shot('11-table');
+  await page.click('.ribbon-tab:has-text("Layout")');
+  const before = await page.locator('.page').evaluate((e) => e.getBoundingClientRect().width);
+  await page.click('.rb-menu-btn:has-text("Orientation")');
+  await page.click('.menu-item:has-text("Landscape")');
+  await page.waitForTimeout(200);
+  const after = await page.locator('.page').evaluate((e) => e.getBoundingClientRect().width);
+  assert.ok(after > before * 1.2, `page should widen in landscape (${before} → ${after})`);
+  step('Layout ▸ Orientation ▸ Landscape widens the page');
+  page.once('dialog', (d) => d.accept('report.docx'));
+  await page.keyboard.press('Control+Shift+s');
+  await page.waitForSelector('.doc-tab:has-text("report.docx")');
+  step('Save As .docx');
+
+  const chooser = page.waitForEvent('filechooser');
+  await page.keyboard.press('Control+o');
+  await (await chooser).setFiles(new URL('../src/modules/docs/__fixtures__/word-template.docx', import.meta.url).pathname);
+  await page.waitForSelector('.doc-tab:has-text("word-template.docx")');
+  await page.waitForSelector('.tessera-doc h1:has-text("Fixture Title")');
+  assert.equal(await page.locator('.tessera-doc').count(), 1, 'only the active document should be in the page');
+  assert.equal(await page.locator('.tessera-doc table').count(), 1);
+  // ProseMirror inserts invisible <img class="ProseMirror-separator"> cursor helpers; ignore them.
+  assert.equal(await page.locator('.tessera-doc img:not(.ProseMirror-separator)').count(), 1);
+  step('opens a Word-template DOCX with heading, table and image');
+  await page.waitForTimeout(400);
+  await shot('12-docx-open');
 
   await page.click('.rail-btn:has-text("Home")');
   await page.waitForSelector('.recents-row:has-text("report.html")');

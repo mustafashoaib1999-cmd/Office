@@ -1,4 +1,6 @@
-import { Extension } from '@tiptap/core';
+import { Extension, Node, mergeAttributes } from '@tiptap/core';
+import { TableKit, TableCell, TableHeader } from '@tiptap/extension-table';
+import Image from '@tiptap/extension-image';
 import StarterKit from '@tiptap/starter-kit';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle, Color, FontFamily, FontSize, LineHeight } from '@tiptap/extension-text-style';
@@ -26,6 +28,45 @@ const OfficeKeys = Extension.create({
   },
 });
 
+/** Manual page break. Rendered as a dashed divider until pagination lands; exported to DOCX as a real break. */
+export const PageBreak = Node.create({
+  name: 'pageBreak',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  parseHTML() {
+    return [{ tag: 'div[data-page-break]' }, { tag: 'hr[data-page-break]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['div', mergeAttributes(HTMLAttributes, { 'data-page-break': '', class: 'page-break', style: 'page-break-after: always; break-after: page' })];
+  },
+  addKeyboardShortcuts() {
+    return { 'Mod-Enter': () => this.editor.commands.insertContent({ type: 'pageBreak' }) };
+  },
+});
+
+const shading = {
+  backgroundColor: {
+    default: null,
+    parseHTML: (el: HTMLElement) => el.getAttribute('data-bg') || el.style.backgroundColor || null,
+    renderHTML: (a: Record<string, unknown>) =>
+      a.backgroundColor ? { 'data-bg': a.backgroundColor, style: `background-color: ${a.backgroundColor}` } : {},
+  },
+};
+export const ShadedCell = TableCell.extend({ addAttributes() { return { ...this.parent?.(), ...shading }; } });
+export const ShadedHeader = TableHeader.extend({ addAttributes() { return { ...this.parent?.(), ...shading }; } });
+
+/** Inline image with explicit pixel size (kept on DOCX round-trips). */
+export const DocImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      width: { default: null, parseHTML: (el) => Number(el.getAttribute('width')) || null, renderHTML: (a) => (a.width ? { width: a.width } : {}) },
+      height: { default: null, parseHTML: (el) => Number(el.getAttribute('height')) || null, renderHTML: (a) => (a.height ? { height: a.height } : {}) },
+    };
+  },
+}).configure({ inline: true, allowBase64: true });
+
 export const FONT_SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,6 +92,11 @@ export function docsExtensions() {
     Highlight.configure({ multicolor: true }),
     Subscript,
     Superscript,
+    TableKit.configure({ table: { resizable: true, cellMinWidth: 40 }, tableCell: false, tableHeader: false }),
+    ShadedCell,
+    ShadedHeader,
+    DocImage,
+    PageBreak,
     CharacterCount,
     Placeholder.configure({ placeholder: 'Start typing…' }),
     OfficeKeys,

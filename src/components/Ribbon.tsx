@@ -43,6 +43,8 @@ export interface RibbonTab {
   id: string;
   label: string;
   groups: RibbonGroup[];
+  /** Contextual tab (e.g. Table tools): shown only while this returns true. */
+  contextual?: () => boolean;
 }
 
 function qatContext(e: React.MouseEvent, id: string) {
@@ -228,13 +230,14 @@ function Item({ item }: { item: RibbonItem }) {
   }
 }
 
-export function Ribbon({ tabs, accent }: { tabs: RibbonTab[]; accent?: string }) {
-  const [tabId, setTabId] = useState(tabs[0]?.id);
+export function Ribbon({ tabs: allTabs, accent }: { tabs: RibbonTab[]; accent?: string }) {
+  const [tabId, setTabId] = useState(allTabs[0]?.id);
   useTick((s) => s.n); // re-render on editor state changes
   useCommands((s) => s.version);
   const collapsed = useSettings((s) => s.ribbonCollapsed);
   const setSetting = useSettings((s) => s.set);
   const [peek, setPeek] = useState(false);
+  const tabs = allTabs.filter((t) => !t.contextual || t.contextual());
   const tab = tabs.find((t) => t.id === tabId) ?? tabs[0];
   const showBody = !collapsed || peek;
 
@@ -249,7 +252,7 @@ export function Ribbon({ tabs, accent }: { tabs: RibbonTab[]; accent?: string })
             key={t.id}
             role="tab"
             aria-selected={t.id === tab.id}
-            className={`ribbon-tab${t.id === tab.id ? ' selected' : ''}`}
+            className={`ribbon-tab${t.id === tab.id ? ' selected' : ''}${t.contextual ? ' contextual' : ''}`}
             onClick={() => {
               setTabId(t.id);
               if (collapsed) setPeek(!(peek && t.id === tab.id));

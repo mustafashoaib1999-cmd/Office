@@ -4,6 +4,7 @@ interface DocsView {
   zoom: number;
   fontColor: string;
   highlight: string;
+  cellShading: string;
   spellcheck: boolean;
   readMode: boolean;
   set(p: Partial<Omit<DocsView, 'set' | 'zoomBy'>>): void;
@@ -14,6 +15,7 @@ export const useDocsView = create<DocsView>((set, get) => ({
   zoom: 100,
   fontColor: '#C00000',
   highlight: '#FFF176',
+  cellShading: '#DDEBF7',
   spellcheck: true,
   readMode: false,
   set: (p) => set(p),

@@ -10,8 +10,8 @@ export interface ModuleAdapter {
   defaultFormat: string;
   createBlank(id: string): void;
   /** Parse file bytes into a document. Throws with a readable message on failure. */
-  load(id: string, data: Uint8Array, format: string): void;
-  serialize(id: string, format: string): Uint8Array;
+  load(id: string, data: Uint8Array, format: string): void | Promise<void>;
+  serialize(id: string, format: string): Uint8Array | Promise<Uint8Array>;
   /** Lossless snapshot used for crash recovery (may differ from the user's format). */
   snapshot(id: string): { format: string; data: Uint8Array };
   dispose(id: string): void;

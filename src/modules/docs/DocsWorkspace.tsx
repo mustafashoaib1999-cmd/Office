@@ -13,6 +13,7 @@ import { useDocsView } from './viewState';
 import { wordStats } from './commands';
 import { newDocument, openPath, openWithDialog } from '../../services/documents';
 import { relativeTime } from '../home/Home';
+import { usePageSetup, DEFAULT_PAGE, twipsToPx } from './pageSetup';
 
 export function DocsWorkspace() {
   const activeId = useWorkspace((s) => s.activeByKind.docs);
@@ -36,6 +37,7 @@ export function DocsWorkspace() {
 function DocCanvas({ id }: { id: string }) {
   const editor = getEditor(id);
   const zoom = useDocsView((s) => s.zoom);
+  const page = usePageSetup((s) => s.pages[id] ?? DEFAULT_PAGE);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Focus the document when its tab becomes active.
@@ -54,7 +56,15 @@ function DocCanvas({ id }: { id: string }) {
         }
       }}
     >
-      <div className="page anim-page" style={{ zoom: zoom / 100 }} onMouseDown={(e) => {
+      <div
+        className="page anim-page"
+        style={{
+          zoom: zoom / 100,
+          width: twipsToPx(page.width),
+          minHeight: twipsToPx(page.height),
+          padding: `${twipsToPx(page.margins.top)}px ${twipsToPx(page.margins.right)}px ${twipsToPx(page.margins.bottom)}px ${twipsToPx(page.margins.left)}px`,
+        }}
+        onMouseDown={(e) => {
         // Clicking page margins puts the caret at the end, like a word processor.
         if (e.target === e.currentTarget) {
           e.preventDefault();
@@ -122,7 +132,7 @@ function DocsStart() {
           <FolderOpen size={15} /> Open…
         </button>
       </div>
-      <p className="muted">Opens and saves HTML and plain text today. DOCX, ODT and RTF arrive in Phase 2.</p>
+      <p className="muted">Opens and saves Word (.docx), HTML and plain text. ODT, RTF and legacy .doc are not supported yet.</p>
       {recents.length > 0 && (
         <div className="ms-recents">
           {recents.slice(0, 6).map((r) => (
