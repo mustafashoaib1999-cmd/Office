@@ -5,6 +5,7 @@ import { CommandPalette } from './CommandPalette';
 import { Backstage } from './Backstage';
 import { Home } from '../modules/home/Home';
 import { DocsWorkspace } from '../modules/docs/DocsWorkspace';
+import { GridWorkspace } from '../modules/grid/GridWorkspace';
 import { ModuleStart } from '../modules/start/ModuleStart';
 import { Settings } from '../modules/settings/Settings';
 import { DialogHost } from '../components/Dialogs';
@@ -55,7 +56,8 @@ export function App() {
         <div className="module-area" key={module}>
           {module === 'home' && <Home />}
           {module === 'docs' && <DocsWorkspace />}
-          {(module === 'grid' || module === 'reader' || module === 'drive') && <ModuleStart module={module} />}
+          {module === 'grid' && <GridWorkspace />}
+          {(module === 'reader' || module === 'drive') && <ModuleStart module={module} />}
           {module === 'settings' && <Settings />}
         </div>
         <Backstage />

@@ -116,10 +116,10 @@ describe('document lifecycle', () => {
     expect(await p).toBe(false);
   });
 
-  it('refuses formats from later phases with an explanation', async () => {
-    await mem().writeFile('/docs/budget.xlsx', new Uint8Array([1, 2, 3]));
-    expect(await openPath('/docs/budget.xlsx')).toBeNull();
-    expect(useUi.getState().toasts.at(-1)!.message).toMatch(/Phase 3/);
+  it('refuses unsupported formats with an explanation', async () => {
+    await mem().writeFile('/docs/budget.xls', new Uint8Array([1, 2, 3]));
+    expect(await openPath('/docs/budget.xls')).toBeNull();
+    expect(useUi.getState().toasts.at(-1)!.message).toMatch(/\.xlsx/);
   });
 
   it('reports a damaged DOCX instead of crashing', async () => {

@@ -38,7 +38,7 @@ export function registerGlobalCommands(): () => void {
       },
     },
     { id: 'file.newDocument', label: 'New blank document', category: 'File', icon: FileText, keywords: 'writer word', run: () => newDocument('docs') },
-    { id: 'file.newWorkbook', label: 'New blank workbook', category: 'File', icon: Sheet, keywords: 'spreadsheet excel', plannedPhase: 3, run: () => {} },
+    { id: 'file.newWorkbook', label: 'New blank workbook', category: 'File', icon: Sheet, keywords: 'spreadsheet excel', run: () => void newDocument('grid') },
     {
       id: 'file.open', label: 'Open…', category: 'File', icon: FolderOpen, shortcut: 'Ctrl+O',
       description: 'Open a file from your computer.',

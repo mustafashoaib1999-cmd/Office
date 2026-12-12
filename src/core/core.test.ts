@@ -41,12 +41,13 @@ describe('fileTypes', () => {
     expect(canOpen('/a.html')).toBe(true);
     expect(canOpen('/a.docx')).toBe(true);
     expect(canOpen('/a.odt')).toBe(false);
-    expect(canOpen('/a.xlsx')).toBe(false);
+    expect(canOpen('/a.xlsx')).toBe(true);
+    expect(canOpen('/a.xls')).toBe(false);
     expect(canSave('docx')).toBe(true);
     expect(canSave('xls')).toBe(false);
     expect(openableExtensions('docs').sort()).toEqual(['docx', 'htm', 'html', 'txt']);
     expect(saveFormats('docs').map((f) => f.ext)).toEqual(['docx', 'html', 'txt']);
-    expect(unsupportedReason('/a.pdf')).toMatch(/Phase 4/);
+    expect(unsupportedReason('/a.ods')).toMatch(/\.xlsx/);
     expect(unsupportedReason('/a.zzz')).toMatch(/does not recognise/);
     expect(unsupportedReason('/a.txt')).toBeNull();
   });

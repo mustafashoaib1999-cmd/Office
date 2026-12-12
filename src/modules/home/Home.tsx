@@ -128,14 +128,13 @@ export function Home() {
           <button
             className="new-card"
             style={{ '--i': 1, '--card': 'var(--grid)' } as React.CSSProperties}
-            disabled
-            title="The spreadsheet engine arrives in roadmap Phase 3"
+            onClick={() => newDocument('grid')}
           >
             <div className="new-thumb">
               <div className="paper grid-paper" />
             </div>
             <div className="new-label">
-              <Sheet size={16} /> Blank workbook <span className="soon">Phase 3</span>
+              <Sheet size={16} /> Blank workbook
             </div>
           </button>
           <button

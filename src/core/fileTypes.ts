@@ -32,11 +32,11 @@ export const FORMATS: Record<string, FormatInfo> = {
   html: { ext: 'html', kind: 'docs', label: 'Web page', openPhase: 1, savePhase: 1, open: true, save: true },
   htm: { ext: 'htm', kind: 'docs', label: 'Web page', openPhase: 1, savePhase: 1, open: true, save: true },
   txt: { ext: 'txt', kind: 'docs', label: 'Plain text', openPhase: 1, savePhase: 1, open: true, save: true },
-  xlsx: { ext: 'xlsx', kind: 'grid', label: 'Excel workbook', openPhase: 3, savePhase: 3, open: false, save: false },
+  xlsx: { ext: 'xlsx', kind: 'grid', label: 'Excel workbook', openPhase: 3, savePhase: 3, open: true, save: true },
   xls: { ext: 'xls', kind: 'grid', label: 'Excel 97–2003 workbook', openPhase: 3, savePhase: null, open: false, save: false },
   ods: { ext: 'ods', kind: 'grid', label: 'OpenDocument spreadsheet', openPhase: 3, savePhase: 3, open: false, save: false },
-  csv: { ext: 'csv', kind: 'grid', label: 'Comma-separated values', openPhase: 3, savePhase: 3, open: false, save: false },
-  tsv: { ext: 'tsv', kind: 'grid', label: 'Tab-separated values', openPhase: 3, savePhase: 3, open: false, save: false },
+  csv: { ext: 'csv', kind: 'grid', label: 'Comma-separated values', openPhase: 3, savePhase: 3, open: true, save: true },
+  tsv: { ext: 'tsv', kind: 'grid', label: 'Tab-separated values', openPhase: 3, savePhase: 3, open: true, save: true },
   pdf: { ext: 'pdf', kind: 'reader', label: 'PDF document', openPhase: 4, savePhase: 4, open: false, save: false },
 };
 
@@ -83,7 +83,9 @@ export const KIND_NOUN: Record<DocKind, string> = {
 export function unsupportedReason(path: string): string | null {
   const f = formatForPath(path);
   if (!f) return `Tessera Office does not recognise “.${extname(path) || '?'}” files.`;
-  if (!f.open)
-    return `${f.label} files (.${f.ext}) are not supported yet — they are planned for roadmap Phase ${f.openPhase}.`;
+  if (!f.open) {
+    const modern = f.kind === 'docs' ? 'Word document (.docx)' : f.kind === 'grid' ? 'Excel workbook (.xlsx)' : 'PDF';
+    return `${f.label} files (.${f.ext}) can't be opened by Tessera Office. Save it as a ${modern} in the app that made it, then open that file.`;
+  }
   return null;
 }

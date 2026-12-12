@@ -209,10 +209,132 @@ try {
   step('settings change theme and accent');
   await shot('09-settings');
 
+  // ---------------------------------------------------------------- Grid
   await page.click('.rail-btn:has-text("Grid")');
-  assert.match(await page.locator('.module-start').innerText(), /Phase 3/);
-  step('unbuilt modules state their roadmap phase');
-  await shot('10-grid-start');
+  await page.click('.template-card:has-text("Blank workbook")');
+  await page.waitForSelector('.grid-scroll');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('grid-ime'));
+  step('Grid opens a blank workbook with the grid focused');
+  const k = page.keyboard;
+  const typeRows = async (rows) => {
+    for (const row of rows) for (let i = 0; i < row.length; i++) { await k.type(row[i]); await k.press(i < row.length - 1 ? 'Tab' : 'Enter'); }
+  };
+  await typeRows([['Item', 'Qty', 'Price', 'Total'], ['Pens', '3', '1.5', '=B2*C2'], ['Paper', '2', '4.25', '=B3*C3'], ['Ink', '5', '$2.00', '=B4*C4']]);
+  const nameBox = () => page.inputValue('.name-box');
+  const fx = () => page.inputValue('.fx-input');
+  const goto = async (ref) => { await page.fill('.name-box', ref); await page.press('.name-box', 'Enter'); await page.waitForTimeout(60); };
+  assert.equal(await nameBox(), 'A5', 'Tab…Enter returns to the first column');
+  await goto('D4');
+  assert.equal(await fx(), '=B4*C4');
+  const stats = () => page.locator('.grid-stats').innerText();
+  await goto('D2:D4');
+  assert.match(await stats(), /Sum: 23/);
+  step('typing with Tab/Enter, formulas, currency input and status-bar Sum');
+
+  // Mouse geometry: 46px row header, 22px column header, 72×22 cells (100% zoom).
+  const box = await page.locator('.grid-scroll').boundingBox();
+  const at = (c, r) => ({ x: box.x + 46 + c * 72 + 36, y: box.y + 22 + r * 22 + 11 });
+  let p = at(1, 1);
+  await page.mouse.click(p.x, p.y);
+  p = at(2, 3);
+  await page.mouse.down(); await page.mouse.move(p.x, p.y, { steps: 4 }); await page.mouse.up();
+  await page.mouse.click(at(1, 1).x, at(1, 1).y);
+  await page.mouse.move(at(1, 1).x, at(1, 1).y);
+  await page.mouse.down({ button: 'left' });
+  await page.mouse.move(at(2, 3).x, at(2, 3).y, { steps: 5 });
+  await page.mouse.up();
+  assert.equal(await nameBox(), 'B2:C4');
+  step('mouse drag selects a range');
+
+  await goto('A6');
+  await k.type('Total');
+  await k.press('Tab'); await k.press('Tab'); await k.press('Tab');
+  await k.type('=SUM(');
+  // Point at D2:D4 with the mouse while typing the formula.
+  await page.mouse.move(at(3, 1).x, at(3, 1).y);
+  await page.mouse.down(); await page.mouse.move(at(3, 3).x, at(3, 3).y, { steps: 4 }); await page.mouse.up();
+  assert.equal(await page.inputValue('.grid-editor'), '=SUM(D2:D4');
+  await k.press('Enter');
+  await goto('D6');
+  assert.equal(await fx(), '=SUM(D2:D4)');
+  step('clicking cells while typing a formula inserts references; ")" is closed on Enter');
+
+  await goto('A1:D1');
+  await k.press('Control+b');
+  assert.equal(await page.locator('[data-command="grid.bold"]').getAttribute('aria-pressed'), 'true');
+  await k.press('Control+z');
+  assert.equal(await page.locator('[data-command="grid.bold"]').getAttribute('aria-pressed'), 'false');
+  await k.press('Control+y');
+  assert.equal(await page.locator('[data-command="grid.bold"]').getAttribute('aria-pressed'), 'true');
+  step('Ctrl+B bold, Ctrl+Z undo, Ctrl+Y redo');
+
+  // Fill handle: E1 "Q1" dragged right to H1 makes a series.
+  await goto('E1'); await k.type('Q1'); await k.press('Enter');
+  await goto('E1');
+  const e1 = at(4, 0);
+  await page.mouse.move(e1.x + 35, e1.y + 10);
+  await page.mouse.down(); await page.mouse.move(at(7, 0).x, e1.y, { steps: 6 }); await page.mouse.up();
+  await goto('H1');
+  assert.equal(await fx(), 'Q4');
+  step('fill handle drag extends a series (Q1 → Q4)');
+
+  await goto('A2:D4');
+  await k.press('Control+c');
+  await goto('A9');
+  await k.press('Control+v');
+  await goto('D11');
+  assert.equal(await fx(), '=B11*C11', 'pasted formulas are shifted');
+  await k.press('Control+z');
+  step('copy/paste shifts relative references');
+
+  await goto('B2');
+  await page.click('.ribbon-tab:has-text("Data")');
+  await page.click('[data-command="grid.filter"]');
+  await page.waitForTimeout(100);
+  const fb = at(0, 0);
+  await page.mouse.click(fb.x + 26, fb.y + 3);
+  await page.waitForSelector('.filter-menu');
+  await page.click('.filter-row:has-text("Paper") input');
+  await page.click('.filter-actions .btn-primary');
+  await goto('D2:D4');
+  assert.match(await stats(), /Sum: 14\.5/, 'filtered rows are left out of the status-bar sum');
+  await page.click('[data-command="grid.clearFilter"]');
+  await page.click('[data-command="grid.filter"]');
+  step('AutoFilter hides rows by value and clears again');
+
+  await goto('C3');
+  await page.click('[data-command="grid.sortDesc"]');
+  await goto('A2');
+  assert.equal(await fx(), 'Paper', 'sorted by price, largest first');
+  await goto('D2');
+  assert.equal(await fx(), '=B2*C2', 'formulas follow their row');
+  step('Data ▸ Sort Z to A sorts the table under its header row');
+
+  await page.click('.sheet-add');
+  assert.equal(await page.locator('.sheet-tab').count(), 2);
+  await k.type('=Sheet1!D6*2'); await k.press('Enter');
+  await goto('A1');
+  await page.locator('.sheet-tab:has-text("Sheet2")').dblclick();
+  await page.fill('.sheet-rename', 'Summary');
+  await page.press('.sheet-rename', 'Enter');
+  await page.waitForSelector('.sheet-tab:has-text("Summary")');
+  step('new sheet, cross-sheet formula, rename sheet tab');
+  await page.click('.ribbon-tab:has-text("Home")');
+  await shot('10-grid');
+
+  page.once('dialog', (d) => d.accept('budget.xlsx'));
+  await k.press('Control+s');
+  await page.waitForSelector('.doc-tab:has-text("budget.xlsx")');
+  await page.click('.doc-tab:has-text("budget.xlsx") .doc-tab-close');
+  await page.waitForSelector('.template-card:has-text("Blank workbook")');
+  await page.click('.recents-row:has-text("budget.xlsx")');
+  await page.waitForSelector('.sheet-tab:has-text("Summary")');
+  await goto('A1');
+  assert.equal(await fx(), '=Sheet1!D6*2');
+  await page.click('.sheet-tab:has-text("Sheet1")');
+  await goto('D6');
+  assert.equal(await fx(), '=SUM(D2:D4)');
+  step('save as .xlsx, close, reopen from Recent: sheets and formulas intact');
 
   assert.deepEqual(errors, [], `console errors: ${errors.join('\n')}`);
   console.log('UI smoke test passed');

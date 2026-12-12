@@ -33,6 +33,8 @@
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "docx": "^9.16.2",
+    "exceljs": "4.4.0",
+    "hyperformula": "3.5.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.91.0",
     "react": "^19.3.1",

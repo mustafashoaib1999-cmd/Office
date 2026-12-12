@@ -31,7 +31,7 @@ export type RibbonItem =
       menu: () => MenuItem[];
       swatch?: () => string | null;
     }
-  | { type: 'menu'; label: string; icon: LucideIcon; size?: 'large' | 'small'; items: () => MenuItem[]; title?: string; disabled?: () => boolean }
+  | { type: 'menu'; label: string; icon: LucideIcon; size?: 'large' | 'small'; items: () => MenuItem[]; title?: string; disabled?: () => boolean; showLabel?: boolean }
   | { type: 'custom'; render: () => ReactNode };
 
 export interface RibbonGroup {
@@ -170,11 +170,12 @@ function Item({ item }: { item: RibbonItem }) {
       if (!cmd) return null;
       const enabled = isEnabled(cmd);
       const sw = item.swatch?.();
+      const large = item.size === 'large';
       return (
-        <div className={`rb-split rb-${item.size ?? 'small'}`} ref={ref}>
+        <div className={`rb-split rb-${item.size ?? 'small'}${large ? ' rb-split-large' : ''}`} ref={ref}>
           <Tooltip tip={{ title: cmd.label, shortcut: cmd.shortcut, description: disabledReason(cmd) ?? cmd.description }}>
             <button
-              className="rb-btn rb-small rb-split-main"
+              className={`rb-btn ${large ? 'rb-large' : 'rb-small'} rb-split-main`}
               disabled={!enabled}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => void runCommand(cmd.id)}
@@ -182,9 +183,10 @@ function Item({ item }: { item: RibbonItem }) {
               data-command={cmd.id}
             >
               <span className="rb-swatch-icon">
-                <item.icon size={16} strokeWidth={1.75} />
+                <item.icon size={large ? 26 : 16} strokeWidth={large ? 1.5 : 1.75} />
                 {sw !== undefined && <span className="rb-swatch" style={{ background: sw ?? 'transparent' }} />}
               </span>
+              {large && <span className="rb-label">{cmd.label}</span>}
             </button>
           </Tooltip>
           <button
@@ -212,7 +214,7 @@ function Item({ item }: { item: RibbonItem }) {
               onClick={(e) => openMenuAt(e.currentTarget)}
             >
               <item.icon size={item.size === 'large' ? 26 : 16} strokeWidth={item.size === 'large' ? 1.5 : 1.75} />
-              {item.size === 'large' ? (
+              {item.size === 'large' || item.showLabel ? (
                 <span className="rb-label">
                   {item.label} <ChevronDown size={10} />
                 </span>
