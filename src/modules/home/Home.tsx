@@ -17,7 +17,7 @@ import { toast } from '../../state/ui';
 
 const KIND_ICON = { docs: FileText, grid: Sheet, reader: FileType2 };
 
-function greeting(): string {
+export function greeting(): string {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 }
@@ -115,7 +115,7 @@ export function Home() {
         )}
 
         <section className="new-row" aria-label="Create">
-          <button className="new-card" style={{ '--card': 'var(--docs)' } as React.CSSProperties} onClick={() => newDocument('docs')}>
+          <button className="new-card" style={{ '--i': 0, '--card': 'var(--docs)' } as React.CSSProperties} onClick={() => newDocument('docs')}>
             <div className="new-thumb">
               <div className="paper">
                 <i /> <i /> <i className="short" />
@@ -127,7 +127,7 @@ export function Home() {
           </button>
           <button
             className="new-card"
-            style={{ '--card': 'var(--grid)' } as React.CSSProperties}
+            style={{ '--i': 1, '--card': 'var(--grid)' } as React.CSSProperties}
             disabled
             title="The spreadsheet engine arrives in roadmap Phase 3"
           >
@@ -140,7 +140,7 @@ export function Home() {
           </button>
           <button
             className="new-card"
-            style={{ '--card': 'var(--reader)' } as React.CSSProperties}
+            style={{ '--i': 2, '--card': 'var(--reader)' } as React.CSSProperties}
             disabled
             title="The PDF reader arrives in roadmap Phase 4"
           >
@@ -151,7 +151,7 @@ export function Home() {
               <FileType2 size={16} /> Open PDF <span className="soon">Phase 4</span>
             </div>
           </button>
-          <button className="new-card open-card" onClick={() => void openWithDialog()}>
+          <button className="new-card open-card" style={{ '--i': 3 } as React.CSSProperties} onClick={() => void openWithDialog()}>
             <div className="new-thumb">
               <FolderOpen size={34} strokeWidth={1.3} />
             </div>

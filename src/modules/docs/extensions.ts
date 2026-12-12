@@ -1,3 +1,4 @@
+import { SmoothCaret } from './smoothCaret';
 import { Extension, Node, mergeAttributes } from '@tiptap/core';
 import { TableKit, TableCell, TableHeader } from '@tiptap/extension-table';
 import Image from '@tiptap/extension-image';
@@ -100,5 +101,6 @@ export function docsExtensions() {
     CharacterCount,
     Placeholder.configure({ placeholder: 'Start typing…' }),
     OfficeKeys,
+    SmoothCaret,
   ];
 }

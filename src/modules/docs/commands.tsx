@@ -254,6 +254,12 @@ export function registerDocsCommands(): () => void {
       { enabled: () => !!ed(), active: () => view().readMode, description: 'Make the document read-only while you read.' },
     ),
 
+    cmd('docs.ruler', 'Ruler', Ruler, () => view().set({ ruler: !view().ruler }), {
+      enabled: () => !!ed(),
+      active: () => view().ruler,
+      description: 'Show the ruler above the page to see margins and measurements.',
+    }),
+
     cmd('docs.table', 'Table', Table, () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), { description: 'Insert a table. Use the arrow for a size picker.' }),
     cmd('docs.picture', 'Pictures', Image, (e) => insertPictures(e), { description: 'Insert pictures from this computer (PNG, JPEG, GIF, BMP).' }),
     cmd('docs.pageBreak', 'Page break', FileX2, () => chain().insertContent({ type: 'pageBreak' }).run(), { shortcut: 'Ctrl+Enter', description: 'Start the next content on a new page.' }),
@@ -298,7 +304,6 @@ export function registerDocsCommands(): () => void {
     planned('docs.comment', 'New comment', MessageSquarePlus, 6),
     planned('docs.trackChanges', 'Track changes', GitCompareArrows, 6),
     planned('docs.protect', 'Restrict editing', Lock, 6),
-    planned('docs.ruler', 'Ruler', Ruler, 2),
     planned('docs.exportPdf', 'Export to PDF', FileDown, 2),
     planned('docs.mailMerge', 'Mail merge', Mail, 6),
   ];

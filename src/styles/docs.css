@@ -28,7 +28,7 @@
 @media print {
   @page { margin: 0; }
   body { background: #fff; overflow: visible; }
-  .rail, .topbar, .doc-tabs, .ribbon, .statusbar, .toasts, .backstage { display: none !important; }
+  .rail, .topbar, .doc-tabs, .ribbon, .statusbar, .toasts, .backstage, .ruler-strip, .smooth-caret, .app-splash { display: none !important; }
   .app, .main, .module-area, .module-shell, .canvas { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
   .page { box-shadow: none !important; margin: 0 !important; width: auto !important; min-height: 0 !important; zoom: 1 !important; animation: none !important; }
   .tessera-doc p.is-editor-empty:first-child::before { content: none; }

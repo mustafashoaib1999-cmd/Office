@@ -156,9 +156,12 @@ try {
   await page.waitForTimeout(400);
   await shot('12-docx-open');
 
-  await page.click('.rail-btn:has-text("Home")');
+  assert.equal(await page.locator('.rail').count(), 0, 'start pane hides while editing');
+  await page.click('[aria-label="Switch app"]');
+  await page.click('.launcher-app:has-text("Home")');
   await page.waitForSelector('.recents-row:has-text("report.html")');
-  step('saved file appears in recent files');
+  assert.equal(await page.locator('.rail').count(), 1, 'start pane shows on Home');
+  step('app switcher returns Home; saved file appears in recent files');
   await shot('08-home-dark-recents');
 
   await page.click('.rail-btn:has-text("Settings")');

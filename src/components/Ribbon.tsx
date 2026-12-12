@@ -279,8 +279,8 @@ export function Ribbon({ tabs: allTabs, accent }: { tabs: RibbonTab[]; accent?: 
       </div>
       {showBody && (
         <div className={`ribbon-body${peek ? ' peek' : ''}`} key={tab.id} onClick={() => peek && setPeek(false)}>
-          {tab.groups.map((g) => (
-            <div className="rb-group" key={g.label}>
+          {tab.groups.map((g, gi) => (
+            <div className="rb-group" key={g.label} style={{ '--i': gi } as React.CSSProperties}>
               <div className="rb-group-items">
                 {g.items.map((it, i) => (
                   <Item key={i} item={it} />

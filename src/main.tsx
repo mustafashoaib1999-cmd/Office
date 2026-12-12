@@ -5,6 +5,7 @@ import { bootstrap } from './bootstrap';
 import './styles/tokens.css';
 import './styles/app.css';
 import './styles/docs.css';
+import './styles/office.css';
 
 void bootstrap();
 
