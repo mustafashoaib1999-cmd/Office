@@ -280,8 +280,11 @@ try {
 
   await goto('A2:D4');
   await k.press('Control+c');
+  await page.waitForSelector('.statusbar:has-text("Select a destination")');
   await goto('A9');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('grid-ime'));
   await k.press('Control+v');
+  await page.waitForTimeout(100);
   await goto('D11');
   assert.equal(await fx(), '=B11*C11', 'pasted formulas are shifted');
   await k.press('Control+z');
@@ -314,10 +317,12 @@ try {
   assert.equal(await page.locator('.sheet-tab').count(), 2);
   await k.type('=Sheet1!D6*2'); await k.press('Enter');
   await goto('A1');
+  assert.equal(await fx(), '=Sheet1!D6*2', 'formula typed on the new sheet');
   await page.locator('.sheet-tab:has-text("Sheet2")').dblclick();
   await page.fill('.sheet-rename', 'Summary');
   await page.press('.sheet-rename', 'Enter');
   await page.waitForSelector('.sheet-tab:has-text("Summary")');
+  assert.equal(await fx(), '=Sheet1!D6*2', 'renaming keeps the sheet contents');
   step('new sheet, cross-sheet formula, rename sheet tab');
   await page.click('.ribbon-tab:has-text("Home")');
   await shot('10-grid');
@@ -329,9 +334,11 @@ try {
   await page.waitForSelector('.template-card:has-text("Blank workbook")');
   await page.click('.recents-row:has-text("budget.xlsx")');
   await page.waitForSelector('.sheet-tab:has-text("Summary")');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('grid-ime'));
   await goto('A1');
   assert.equal(await fx(), '=Sheet1!D6*2');
   await page.click('.sheet-tab:has-text("Sheet1")');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('grid-ime'));
   await goto('D6');
   assert.equal(await fx(), '=SUM(D2:D4)');
   step('save as .xlsx, close, reopen from Recent: sheets and formulas intact');

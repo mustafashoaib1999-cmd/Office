@@ -121,7 +121,7 @@ function FormulaBar({ s }: { s: GridSession }) {
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            if (!goTo(s, name ?? '')) toast('warning', 'Reference isn’t valid', 'Type a cell like B5, a range like A1:C10, or Sheet2!A1.');
+            if (!goTo(s, e.currentTarget.value)) toast('warning', 'Reference isn’t valid', 'Type a cell like B5, a range like A1:C10, or Sheet2!A1.');
             setName(null);
             backToGrid();
           } else if (e.key === 'Escape') {
@@ -218,12 +218,20 @@ function SheetTabs({ s }: { s: GridSession }) {
   const [renaming, setRenaming] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
   const strip = useRef<HTMLDivElement>(null);
-  const focusGrid = () =>
-    requestAnimationFrame(() => {
+  const focusGrid = () => {
+    const go = () => {
       const ed = useGridView.getState().editing;
       const target = ed ? (ed.from === 'bar' ? '.fx-input' : '.grid-editor') : '.grid-ime';
       (document.querySelector(target) as HTMLElement | null)?.focus({ preventScroll: true });
+    };
+    // Now, so keys typed right after the click reach the grid, and again after React re-renders.
+    go();
+    requestAnimationFrame(() => {
+      // Don't steal focus from a field the user has moved to in the meantime.
+      const a = document.activeElement;
+      if (!a || a === document.body || a.tagName === 'BUTTON' || a.closest('.sheet-tabs')) go();
     });
+  };
   const activate = (i: number) => {
     if (i === book.active) return;
     const ed = useGridView.getState().editing;
@@ -291,10 +299,12 @@ function SheetTabs({ s }: { s: GridSession }) {
                 onKeyDown={(e) => {
                   e.stopPropagation();
                   if (e.key === 'Enter') {
+                    e.preventDefault();
                     finishRename(i);
                     focusGrid();
                   }
                   if (e.key === 'Escape') {
+                    e.preventDefault();
                     setRenaming(null);
                     focusGrid();
                   }
