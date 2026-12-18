@@ -1,4 +1,5 @@
 import { Extension } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
 import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as PMNode } from '@tiptap/pm/model';
@@ -188,7 +189,8 @@ export function replaceCurrent(view: View, replacement: string): boolean {
 export function replaceAll(view: View, replacement: string): number {
   const s = searchKey.getState(view.state);
   if (!s || !s.matches.length) return 0;
-  const tr = view.state.tr;
+  // Its own undo step, even right after typing.
+  const tr = closeHistory(view.state.tr);
   for (let i = s.matches.length - 1; i >= 0; i--) {
     const m = s.matches[i];
     if (replacement) tr.insertText(replacement, m.from, m.to);

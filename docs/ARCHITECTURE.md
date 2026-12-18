@@ -7,9 +7,11 @@ Tessera Office is a free, offline-first desktop suite with two modules:
 | **Tessera Docs** | Word processor | DOCX |
 | **Tessera Grid** | Spreadsheet | XLSX |
 
-> **Scope change (December 2026).** The PDF Reader and Google Drive integration were dropped
-> at the owner's request. The sections below that describe them (§8, §9, §10, Drive and PDF
-> rows in §3) are kept only as a record of the original design; none of that code ships.
+> **Scope change (December 2026).** Google Drive integration was dropped at the owner's request;
+> §9 and §10 and the Drive rows in §3 are kept only as a record of the original design.
+> The PDF Reader came back as a **viewer only** (`src/modules/reader/`, PDF.js): open, view,
+> zoom, rotate, find, thumbnails, print, passwords. The editing parts of §8 (annotations, page
+> management, forms, pdf-lib, qpdf, PDFium) are not built.
 > Nothing in the app talks to a server.
 
 The name, icons and colour identity are original. No Microsoft, Google or Adobe
@@ -199,7 +201,7 @@ Migrations are applied in order by `storage.rs` using `schema_version`.
 * **Not built:** charts, pivot tables, conditional formatting, comments, pictures, data
   validation, XLS/ODS.
 
-## 8. PDF Reader (Tessera Reader) strategy — dropped, not built
+## 8. PDF Reader (Tessera Reader) strategy — viewer built; editing not built
 
 * **Rendering:** PDF.js (`pdfjs-dist`) in a worker. Virtualised page list: only pages near the
   viewport are rendered; canvases recycled. Text layer for selection/copy, find controller for

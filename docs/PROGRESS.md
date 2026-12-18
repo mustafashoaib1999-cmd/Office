@@ -1,6 +1,6 @@
 # Tessera Office — Progress Log
 
-**Scope (December 2026):** Docs + Grid only. The PDF Reader and Google Drive were dropped at the owner's request and are not in the app.
+**Scope (December 2026):** Docs, Grid and a PDF viewer. Google Drive was dropped at the owner's request. The PDF module views files only; it does not edit or annotate them.
 
 Read this first when resuming development. Status legend: ✅ done & tested · 🟡 partial · ⏳ planned (phase).
 
@@ -89,15 +89,45 @@ No button pretends to work: anything not built is simply not in the ribbon.
 3. XLSX features Tessera can't show are dropped on import (a toast lists them).
 4. Linux WebKitGTK may not print header/footer margin boxes.
 
+## PDF viewer (Tessera PDF) — done (view only)
+| Feature | Status | Notes |
+|---|---|---|
+| Open .pdf (Open dialog, Home card, recents, Open with, drag-drop) | ✅ | |
+| Continuous page view, only visible pages rendered | ✅ | Text is selectable and copyable |
+| Zoom in/out, Ctrl+wheel, fit width, fit page, actual size | ✅ | |
+| Rotate view left/right | ✅ | The file is not changed |
+| Thumbnails, page number box, Go to page, first/prev/next/last | ✅ | |
+| Find (match case, whole word), highlights, next/previous | ✅ | |
+| Print (pages rendered at 150 dpi) | ✅ | |
+| Password-protected files; damaged files show an error | ✅ | |
+| Document properties | ✅ | |
+| Annotate, fill forms, edit, merge/split pages | ⏳ | Not built |
+| Clickable links and the outline (bookmarks) panel | ⏳ | Not built |
+| Scanned PDFs (OCR) | ⏳ | Not built: pages show, but there is no text to find |
+
+## QA pass (December 2026) — bugs found and fixed
+* Grid: `TRUE`/`FALSE` typed in formulas gave `#NAME?`, which broke `VLOOKUP(...,FALSE)`.
+* Grid: `CONCAT`, `AVERAGEIFS`, `RANK`, `MODE` were missing.
+* Grid: formula results did not take the date/currency/percent format of their inputs (`=A1+1` on a date showed a number).
+* Grid: dates and long numbers showed `####` in default-width columns; the column now widens.
+* Grid: after typing in the Name box and pressing Enter, focus sometimes jumped back to the Name box.
+* All modules: Ctrl+P did nothing in Grid (Print was only enabled for Docs).
+* Docs: Undo after Replace All also undid the typing before it.
+* PDF: search highlights could land on the wrong line; fit-page view was off-centre.
+
+Known limits found in QA (not fixed):
+* Grid: array constants such as `{1,"a";2,"b"}` give `#VALUE!`; `LET` and `INDIRECT` are not supported.
+* UI smoke test: the Grid fill-handle step fails now and then; it was not reproduced by hand.
+
 ## Tests (current)
-* TypeScript: 90 tests (`npm test`): core, documents lifecycle, DOCX round-trips, paragraph logic, Grid engine/format/files/filter/find/layout/print.
-* Rust: 13 tests (`npm run test:rust`).
-* UI smoke (`npm run build && npm run test:e2e`): 33 steps covering Docs and Grid (typing, formulas, pointing, fill handle, copy/paste, filter, sort, sheets, save XLSX and reopen). It passed 6 of 7 runs on the final build; the one failure was not reproduced.
+* TypeScript: 103 tests (`npm test`): core, documents lifecycle, DOCX round-trips, paragraph logic, Grid engine/format/files/filter/find/layout/print/extra functions, PDF search.
+* Rust: 16 tests (`npm run test:rust`).
+* UI smoke (`npm run build && npm run test:e2e`): steps covering Docs, Grid and PDF (typing, formulas, pointing, fill handle, copy/paste, filter, sort, sheets, save XLSX and reopen). It passed 6 of 7 runs on the final build; the one failure was not reproduced.
 
 ## Opening files from the system
 * "Open with", double-clicking a .docx/.xlsx/.csv, and dragging files onto the window open them in the app (`src-tauri/src/launch.rs`, `openHandedFiles` in `services/documents.ts`).
 * Only one copy of the app runs: opening another file hands it to the open window.
-* PDF is not supported (dropped from scope); opening one shows an explanation.
+* PDFs open in the PDF viewer.
 
 ## Windows signing / Smart App Control
 * The NSIS/MSI installers are unsigned, so Smart App Control blocks them.

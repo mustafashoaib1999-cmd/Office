@@ -114,7 +114,9 @@ function FormulaBar({ s }: { s: GridSession }) {
         value={name ?? nameText}
         onFocus={(e) => {
           setName(nameText);
-          setTimeout(() => e.target.select(), 0);
+          const el = e.target;
+          // select() also focuses: only select if the box still has focus (Enter may have left it already).
+          setTimeout(() => document.activeElement === el && el.select(), 0);
         }}
         onChange={(e) => setName(e.target.value)}
         onBlur={() => setName(null)}

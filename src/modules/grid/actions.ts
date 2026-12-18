@@ -3,6 +3,7 @@ import { inputRaw, shiftFormula } from './engine';
 import { type CellStyle, type Range, key, norm, rangeA1, parseRange, MAX_ROWS, MAX_COLS, a1, mergeAt } from './model';
 import { parseCsv } from './csv';
 import { rowAxis, colAxis } from './layout';
+import { cssFont } from './render';
 import { type GridSession, sel, setSel, selectCell, extendTo, useGridView, activeSession, cellSel, type Editing } from './session';
 import { toast } from '../../state/ui';
 
@@ -49,10 +50,30 @@ export function commitEdit(all = false): boolean {
   const target = all ? sel(s).range : { r1: ed.r, c1: ed.c, r2: ed.r, c2: ed.c };
   try {
     s.book.setInput(ed.sheet, s.book.clipToUsed(ed.sheet, target), text);
+    if (!all) widenForNumber(s, ed.sheet, ed.r, ed.c);
   } catch (e) {
     toast('error', "Couldn't enter that", e instanceof Error ? e.message : String(e));
   }
   return true;
+}
+
+/**
+ * A number or date that does not fit shows as ####. Like desktop spreadsheets, typing one into a
+ * column whose width was never set widens the column to fit.
+ */
+function widenForNumber(s: GridSession, sheet: number, r: number, c: number) {
+  const m = s.book.sheets[sheet];
+  if (m.colWidths.has(c) || m.merges.some((g) => c >= g.c1 && c <= g.c2 && r >= g.r1 && r <= g.r2)) return;
+  if (typeof s.book.value(sheet, r, c) !== 'number') return;
+  const ctx = mctx();
+  if (!ctx) return;
+  const st = s.book.style(sheet, r, c);
+  ctx.font = cssFont(st, 1);
+  const w = Math.ceil(ctx.measureText(s.book.view(sheet, r, c).text).width + 10);
+  if (w > 72) {
+    m.colWidths.set(c, Math.min(400, w));
+    s.book.changed();
+  }
 }
 
 // ---------------------------------------------------------------- navigation

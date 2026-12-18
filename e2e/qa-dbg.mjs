@@ -9,25 +9,26 @@ const browser = await playwright.chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 860 }, permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await ctx.newPage();
 const k = page.keyboard;
-const active = () => page.evaluate(() => document.activeElement?.className + ' | ' + document.activeElement?.tagName);
 try {
   await page.goto(`http://localhost:${PORT}/`);
   await page.waitForSelector('.home-greeting');
   await page.click('text=Blank workbook');
   await page.waitForFunction(() => document.activeElement?.classList.contains('grid-ime'));
-  const big = Array.from({ length: 5000 }, (_, i) => `${i}\t=A${i + 1}*2\tlabel ${i}`).join('\n');
-  await page.evaluate((t) => navigator.clipboard.writeText(t), big);
-  await page.fill('.name-box', 'L1'); await page.press('.name-box', 'Enter');
-  console.log('after goto L1', await active());
-  await k.press('Control+v'); await page.waitForTimeout(300);
-  console.log('after paste', await active());
-  await page.fill('.name-box', 'L5000'); await page.press('.name-box', 'Enter');
-  console.log('after goto L5000', await active(), await page.inputValue('.name-box'));
-  for (let i = 0; i < 3; i++) await k.press('PageUp');
-  console.log('after pgup', await active(), await page.inputValue('.name-box'));
-  await page.fill('.name-box', 'P1'); await page.press('.name-box', 'Enter');
-  await page.waitForTimeout(300);
-  console.log('after goto P1', await active(), await page.inputValue('.name-box'), await page.locator('.toast').allInnerTexts());
+  await page.evaluate(() => {
+    window.__log = [];
+    const L = (m) => window.__log.push(`${performance.now().toFixed(0)} ${m}`);
+    document.addEventListener('focusin', (e) => L('focusin ' + e.target.className), true);
+    document.addEventListener('keydown', (e) => L('keydown ' + e.key + ' on ' + e.target.className + ' prevented=' + e.defaultPrevented), true);
+  });
+  for (let i = 0; i < 40; i++) {
+    const ref = `A${i + 2}`;
+    await page.evaluate(() => (window.__log = []));
+    await k.press('Control+c'); await k.press('Escape');
+    await page.fill('.name-box', ref); await page.press('.name-box', 'Enter');
+    const ok = await page.waitForFunction(() => document.activeElement?.classList.contains('grid-ime'), null, { timeout: 1500 }).then(() => true, () => false);
+    if (!ok) { console.log('LOST at', ref, await page.evaluate(() => window.__log.join('\n'))); break; }
+  }
+  console.log('done');
 } finally {
   await browser.close();
   process.kill(-server.pid);

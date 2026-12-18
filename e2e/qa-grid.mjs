@@ -21,7 +21,16 @@ const check = (name, got, want) => {
   console.log(`${ok ? 'ok  ' : 'BUG '} ${name}: got ${JSON.stringify(got)}${ok ? '' : ` want ${JSON.stringify(want)}`}`);
 };
 const fx = () => page.inputValue('.fx-input');
-const goto = async (ref) => { await page.fill('.name-box', ref); await page.press('.name-box', 'Enter'); await page.waitForFunction(() => document.activeElement?.classList.contains('grid-ime')); };
+const goto = async (ref) => {
+  await page.fill('.name-box', ref); await page.press('.name-box', 'Enter');
+  try { await page.waitForFunction(() => document.activeElement?.classList.contains('grid-ime'), null, { timeout: 3000 }); }
+  catch (e) {
+    const info = await page.evaluate(() => ({ active: document.activeElement?.outerHTML.slice(0, 160), box: document.querySelector('.name-box')?.value, editing: !!document.querySelector('.grid-editor'), modal: !!document.querySelector('.modal'), toasts: [...document.querySelectorAll('.toast')].map((t) => t.textContent) }));
+    console.log('FOCUS LOST at goto', ref, JSON.stringify(info));
+    await page.screenshot({ path: `${shots}/focus-lost.png` });
+    throw e;
+  }
+};
 const put = async (ref, text) => { await goto(ref); await k.type(text); await k.press('Enter'); };
 const shown = async (ref) => {
   await goto(ref);
