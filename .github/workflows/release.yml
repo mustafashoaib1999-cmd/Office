@@ -108,5 +108,13 @@ jobs:
             note="docs/release-notes-unsigned.md"
           fi
           ls -l files
-          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" \
-            --title "Qalam Office $GITHUB_REF_NAME" --notes-file "$note"
+          # The release may already exist when it was made on the Releases page (which also makes the tag):
+          # then add the installers to it instead.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --title "Qalam Office $GITHUB_REF_NAME" --notes-file "$note"
+          else
+            gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" \
+              --title "Qalam Office $GITHUB_REF_NAME" --notes-file "$note"
+          fi
