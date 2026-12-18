@@ -8,6 +8,7 @@ import {
   Home,
   FileText,
   Sheet,
+  FileType2,
   Settings as Cog,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +25,7 @@ const MODULE_TITLES: Record<string, string> = {
   home: "Tessera Office",
   docs: "Tessera Docs",
   grid: "Tessera Grid",
+  reader: "Tessera PDF",
   settings: "Options",
 };
 
@@ -32,6 +34,7 @@ const APPS: { id: ModuleId; label: string; icon: LucideIcon; color: string }[] =
     { id: "home", label: "Home", icon: Home, color: "var(--brand)" },
     { id: "docs", label: "Docs", icon: FileText, color: "var(--docs)" },
     { id: "grid", label: "Grid", icon: Sheet, color: "var(--grid)" },
+    { id: "reader", label: "PDF", icon: FileType2, color: "var(--reader)" },
   ];
 
 function go(m: ModuleId) {

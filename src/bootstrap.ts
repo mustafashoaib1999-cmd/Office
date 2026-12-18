@@ -2,6 +2,8 @@ import { registerAdapter } from './services/adapters';
 import { docsAdapter } from './modules/docs/adapter';
 import { gridAdapter } from './modules/grid/adapter';
 import { registerGridCommands } from './modules/grid/commands';
+import { readerAdapter } from './modules/reader/adapter';
+import { registerReaderCommands } from './modules/reader/commands';
 import { registerGlobalCommands } from './app/globalCommands';
 import { registerDocsCommands } from './modules/docs/commands';
 import { handleGlobalKey } from './services/commands';
@@ -20,9 +22,11 @@ export async function bootstrap(): Promise<void> {
 
   registerAdapter(docsAdapter);
   registerAdapter(gridAdapter);
+  registerAdapter(readerAdapter);
   registerGlobalCommands();
   registerDocsCommands();
   registerGridCommands();
+  registerReaderCommands();
 
   window.addEventListener('keydown', (e) => {
     // Dialogs and the command palette own the keyboard while open.

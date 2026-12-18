@@ -344,6 +344,31 @@ try {
   assert.equal(await fx(), '=SUM(D2:D4)');
   step('save as .xlsx, close, reopen from Recent: sheets and formulas intact');
 
+  // ---------- PDF viewer ----------
+  await page.keyboard.press('Control+Alt+3');
+  const pdfChooser = page.waitForEvent('filechooser');
+  await page.click('.template-card:has-text("Open PDF")');
+  await (await pdfChooser).setFiles(new URL('./fixtures/sample.pdf', import.meta.url).pathname);
+  await page.waitForSelector('.pdf-page canvas.ready');
+  assert.equal(await page.locator('.thumb').count(), 4);
+  assert.match(await page.locator('.reader-pageno').innerText(), /of 4/);
+  step('PDF opens with thumbnails and page count');
+  await page.keyboard.press('Control+f');
+  await page.fill('.find-input', 'coffee machine');
+  await page.waitForFunction(() => document.querySelector('.find-count')?.textContent === '1 of 4');
+  await page.waitForSelector('.textLayer .hl.current');
+  assert.equal(await page.locator('.textLayer .hl.current').innerText(), 'coffee machine');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('.find-count')?.textContent === '2 of 4');
+  assert.equal(await page.locator('.page-input').inputValue(), '2');
+  await page.keyboard.press('Escape');
+  step('Find in PDF highlights matches and moves between pages');
+  await page.click('[data-command="reader.lastPage"]');
+  await page.waitForFunction(() => document.querySelector('.page-input')?.value === '4');
+  await page.click('[data-command="reader.zoomIn"]');
+  await page.waitForFunction(() => !document.querySelector('[data-command="reader.fitWidth"]')?.classList.contains('active'));
+  step('PDF page navigation and zoom');
+
   assert.deepEqual(errors, [], `console errors: ${errors.join('\n')}`);
   console.log('UI smoke test passed');
 } catch (e) {

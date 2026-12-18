@@ -1,4 +1,4 @@
-import { Home, FileText, Sheet, Settings as Cog, type LucideIcon } from 'lucide-react';
+import { Home, FileText, Sheet, FileType2, Settings as Cog, type LucideIcon } from 'lucide-react';
 import { useWorkspace, type ModuleId } from '../state/workspace';
 import { useUi } from '../state/ui';
 import { formatShortcut } from '../core/shortcuts';
@@ -7,6 +7,7 @@ const ITEMS: { id: ModuleId; label: string; icon: LucideIcon; color: string; key
   { id: 'home', label: 'Home', icon: Home, color: 'var(--accent)', key: 'Ctrl+Shift+H' },
   { id: 'docs', label: 'Docs', icon: FileText, color: 'var(--docs)', key: 'Ctrl+Alt+1' },
   { id: 'grid', label: 'Grid', icon: Sheet, color: 'var(--grid)', key: 'Ctrl+Alt+2' },
+  { id: 'reader', label: 'PDF', icon: FileType2, color: 'var(--reader)', key: 'Ctrl+Alt+3' },
 ];
 
 export function ModuleRail() {

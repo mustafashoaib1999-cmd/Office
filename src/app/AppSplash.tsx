@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileText, Sheet, type LucideIcon } from 'lucide-react';
+import { FileText, Sheet, FileType2, type LucideIcon } from 'lucide-react';
 import { useWorkspace } from '../state/workspace';
 import { useSettings } from '../state/settings';
 
 const APPS: Record<string, { name: string; icon: LucideIcon; color: string }> = {
   docs: { name: 'Tessera Docs', icon: FileText, color: 'var(--docs)' },
   grid: { name: 'Tessera Grid', icon: Sheet, color: 'var(--grid)' },
+  reader: { name: 'Tessera PDF', icon: FileType2, color: 'var(--reader)' },
 };
 
 /**

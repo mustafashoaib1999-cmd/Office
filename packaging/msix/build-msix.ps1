@@ -23,7 +23,7 @@ $layout = Join-Path ([IO.Path]::GetTempPath()) "tessera-msix-$Arch"
 Remove-Item $layout -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory "$layout/Assets" | Out-Null
 Copy-Item $Exe "$layout/tessera-office.exe"
-foreach ($n in 'StoreLogo', 'Square44x44Logo', 'Square71x71Logo', 'Square150x150Logo', 'Square310x310Logo') {
+foreach ($n in 'StoreLogo', 'Square44x44Logo', 'Square71x71Logo', 'Square150x150Logo', 'Square310x310Logo', 'Wide310x150Logo') {
   Copy-Item "$root/src-tauri/icons/$n.png" "$layout/Assets/$n.png"
 }
 (Get-Content "$here/AppxManifest.xml" -Raw).

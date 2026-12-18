@@ -50,7 +50,7 @@ function Dialog({ d }: { d: DialogRequest }) {
         {d.input && (
           <label className="field">
             {d.input.label && <span className="field-label">{d.input.label}</span>}
-            <input ref={inputRef} className="input" value={value} onChange={(e) => setValue(e.target.value)} />
+            <input ref={inputRef} className="input" type={d.input.password ? 'password' : 'text'} value={value} onChange={(e) => setValue(e.target.value)} />
           </label>
         )}
         <div className="modal-actions">

@@ -7,3 +7,4 @@ src-tauri/gen/
 test-results/
 tessera-office-source.zip
 tessera-office.bundle
+public/pdfjs/

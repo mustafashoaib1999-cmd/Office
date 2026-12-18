@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, FileText, Sheet, CornerDownLeft } from 'lucide-react';
+import { Search, FileText, Sheet, FileType2, CornerDownLeft } from 'lucide-react';
 import { useUi } from '../state/ui';
 import { useCommands, commandApplies, isEnabled, disabledReason, runCommand, type Command } from '../services/commands';
 import { useWorkspace } from '../state/workspace';
@@ -10,7 +10,7 @@ import { shortenPath } from '../core/path';
 import type { RecentFile } from '../platform';
 
 type Entry = { type: 'cmd'; cmd: Command } | { type: 'file'; file: RecentFile };
-const FILE_ICON = { docs: FileText, grid: Sheet };
+const FILE_ICON = { docs: FileText, grid: Sheet, reader: FileType2 };
 
 export function CommandPalette() {
   const open = useUi((s) => s.paletteOpen);

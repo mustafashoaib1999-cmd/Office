@@ -1,8 +1,8 @@
 import {
-  FilePlus2, FolderOpen, Save, SaveAll, X, Printer, PenLine, Home, FileText, Sheet, Settings as Cog,
+  FilePlus2, FolderOpen, Save, SaveAll, X, Printer, PenLine, Home, FileText, Sheet, FileType2, Settings as Cog,
   Search, PanelTopClose, SunMoon, Keyboard, Info, ArrowRightLeft,
 } from 'lucide-react';
-import { registerCommands, type Command } from '../services/commands';
+import { registerCommands, runCommand, type Command } from '../services/commands';
 import { closeDoc, newDocument, openWithDialog, renameDoc, saveDoc } from '../services/documents';
 import { activeDoc, useWorkspace, type ModuleId } from '../state/workspace';
 import { useSettings } from '../state/settings';
@@ -86,9 +86,11 @@ export function registerGlobalCommands(): () => void {
     {
       id: 'file.print', label: 'Print…', category: 'File', icon: Printer, shortcut: 'Ctrl+P',
       description: 'Print the current document using the system print dialog.',
-      enabled: () => activeDoc()?.kind === 'docs',
+      enabled: () => !!activeDoc(),
       run: () => {
         useUi.getState().setBackstage(false);
+        // PDFs are rasterised for printing first, which takes a moment.
+        if (activeDoc()?.kind === 'reader') return runCommand('reader.print');
         // Let the backstage close before the print snapshot is taken.
         setTimeout(() => window.print(), 50);
       },
@@ -96,6 +98,7 @@ export function registerGlobalCommands(): () => void {
     { id: 'view.home', label: 'Go to Home', category: 'View', icon: Home, shortcut: 'Ctrl+Shift+H', run: go('home') },
     { id: 'view.docs', label: 'Switch to Docs', category: 'View', icon: FileText, shortcut: 'Ctrl+Alt+1', keywords: 'writer word', run: go('docs') },
     { id: 'view.grid', label: 'Switch to Grid', category: 'View', icon: Sheet, shortcut: 'Ctrl+Alt+2', keywords: 'spreadsheet excel', run: go('grid') },
+    { id: 'view.reader', label: 'Switch to PDF', category: 'View', icon: FileType2, shortcut: 'Ctrl+Alt+3', keywords: 'pdf reader viewer', run: go('reader') },
     { id: 'view.settings', label: 'Settings', category: 'View', icon: Cog, shortcut: 'Ctrl+,', keywords: 'options preferences', run: go('settings') },
     {
       id: 'view.commandSearch', label: 'Search commands', category: 'View', icon: Search, shortcut: 'Alt+Q', altShortcuts: ['Ctrl+Shift+P'],

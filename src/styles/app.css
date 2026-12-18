@@ -415,3 +415,5 @@ select.rb-select { margin-right: 4px; }
 .table-picker-cell.on { background: var(--accent-soft); border-color: var(--accent); }
 .table-picker-label { margin-top: 8px; font-size: 12px; color: var(--text-2); text-align: center; }
 .template-thumb.grid-thumb { color: var(--grid); }
+.pdf-paper { display: grid; place-items: center; font-weight: 800; color: var(--reader); font-size: 18px; }
+.kind-reader { color: var(--reader); }

@@ -25,7 +25,7 @@ export interface DialogRequest {
   message?: ReactNode;
   buttons: DialogButton[];
   /** When set the dialog shows a text input; its value is returned with the button. */
-  input?: { value: string; label?: string; selectStem?: boolean };
+  input?: { value: string; label?: string; selectStem?: boolean; password?: boolean };
   resolve: (r: { button: string; input?: string }) => void;
 }
 
