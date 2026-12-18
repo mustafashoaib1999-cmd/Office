@@ -49,7 +49,7 @@ export function wrapHtmlDocument(bodyHtml: string, title: string): string {
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="generator" content="Tessera Office">
+<meta name="generator" content="Qalam Office">
 <title>${escapeHtml(title)}</title>
 <style>
 body { font-family: Calibri, Carlito, 'Segoe UI', Arial, sans-serif; font-size: 11pt; line-height: 1.15; max-width: 6.5in; margin: 1in auto; }

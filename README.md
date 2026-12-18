@@ -1,10 +1,10 @@
-# Tessera Office
+# Qalam Office
 
 A free, offline-first desktop suite for Windows and Linux:
 
-* **Tessera Docs**: word processor (DOCX, HTML, TXT; print and save as PDF)
-* **Tessera Grid**: spreadsheet (XLSX, CSV, TSV; formulas, sort, filter, print)
-* **Tessera PDF**: PDF viewer (zoom, rotate, find, thumbnails, print, password-protected files)
+* **Qalam Docs**: word processor (DOCX, HTML, TXT; print and save as PDF)
+* **Qalam Sheets**: spreadsheet (XLSX, CSV, TSV; formulas, sort, filter, print)
+* **Qalam PDF**: PDF viewer (zoom, rotate, find, thumbnails, print, password-protected files)
 
 No subscriptions, accounts or cloud services. Nothing is uploaded anywhere.
 Built with Tauri 2, React, TypeScript, Rust and SQLite.
@@ -30,6 +30,6 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 ## Privacy
 
 This program will not transfer any information to other networked systems unless specifically
-requested by the user or the person installing or operating it. Tessera Office has no accounts,
+requested by the user or the person installing or operating it. Qalam Office has no accounts,
 telemetry, update checks or cloud features: documents stay on your computer. Details:
 [`docs/PRIVACY.md`](docs/PRIVACY.md).

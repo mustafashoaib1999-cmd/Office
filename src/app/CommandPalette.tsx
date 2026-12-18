@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, FileText, Sheet, FileType2, CornerDownLeft } from 'lucide-react';
+import { Search, CornerDownLeft } from 'lucide-react';
+import { AppIcon } from '../components/AppIcon';
 import { useUi } from '../state/ui';
 import { useCommands, commandApplies, isEnabled, disabledReason, runCommand, type Command } from '../services/commands';
 import { useWorkspace } from '../state/workspace';
@@ -10,7 +11,6 @@ import { shortenPath } from '../core/path';
 import type { RecentFile } from '../platform';
 
 type Entry = { type: 'cmd'; cmd: Command } | { type: 'file'; file: RecentFile };
-const FILE_ICON = { docs: FileText, grid: Sheet, reader: FileType2 };
 
 export function CommandPalette() {
   const open = useUi((s) => s.paletteOpen);
@@ -91,10 +91,9 @@ function Palette() {
           {entries.length === 0 && <div className="palette-empty">No matching commands or files</div>}
           {entries.map((e, i) => {
             if (e.type === 'file') {
-              const Icon = FILE_ICON[e.file.kind];
               return (
                 <div key={`f:${e.file.path}`} role="option" aria-selected={i === sel} className={`palette-item${i === sel ? ' selected' : ''}`} onMouseEnter={() => setSel(i)} onClick={() => run(e)}>
-                  <Icon size={16} />
+                  <AppIcon kind={e.file.kind} size={16} />
                   <span className="palette-label">{e.file.name}</span>
                   <span className="palette-meta">{shortenPath(e.file.path, 40)}</span>
                 </div>

@@ -1,6 +1,8 @@
-# Tessera Office — Progress Log
+# Qalam Office — Progress Log
 
 **Scope (December 2026):** Docs, Grid and a PDF viewer. Google Drive was dropped at the owner's request. The PDF module views files only; it does not edit or annotate them.
+
+**Name (December 2026):** the suite was renamed from Tessera Office to **Qalam Office** (qalam = pen in Urdu). Apps: Qalam Docs, Qalam Sheets (was Grid), Qalam PDF. Icons are our own folded-page designs in `public/icons/`; the app icon files in `src-tauri/icons/` are generated from `public/icons/suite.svg` with `npx tauri icon`. The app identifier changed to `org.qalam.office`, so settings and recent files from the old name are not carried over. Internal file-format tags (`tessera-json`, CSS class `tessera-doc`) keep the old name so saved recovery data still loads.
 
 Read this first when resuming development. Status legend: ✅ done & tested · 🟡 partial · ⏳ planned (phase).
 
@@ -86,10 +88,10 @@ No button pretends to work: anything not built is simply not in the ribbon.
 ### Grid known gaps
 1. No charts, pivot tables, conditional formatting, comments, pictures or data validation.
 2. No XLS/ODS. CSV/TSV save only the active sheet (a toast says so).
-3. XLSX features Tessera can't show are dropped on import (a toast lists them).
+3. XLSX features Qalam can't show are dropped on import (a toast lists them).
 4. Linux WebKitGTK may not print header/footer margin boxes.
 
-## PDF viewer (Tessera PDF) — done (view only)
+## PDF viewer (Qalam PDF) — done (view only)
 | Feature | Status | Notes |
 |---|---|---|
 | Open .pdf (Open dialog, Home card, recents, Open with, drag-drop) | ✅ | |

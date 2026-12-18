@@ -1,11 +1,11 @@
-# Tessera Office — Architecture Analysis
+# Qalam Office — Architecture Analysis
 
-Tessera Office is a free, offline-first desktop suite with two modules:
+Qalam Office is a free, offline-first desktop suite with two modules:
 
 | Module | Purpose | Primary format |
 |---|---|---|
-| **Tessera Docs** | Word processor | DOCX |
-| **Tessera Grid** | Spreadsheet | XLSX |
+| **Qalam Docs** | Word processor | DOCX |
+| **Qalam Sheets** | Spreadsheet | XLSX |
 
 > **Scope change (December 2026).** Google Drive integration was dropped at the owner's request;
 > §9 and §10 and the Drive rows in §3 are kept only as a record of the original design.
@@ -101,7 +101,7 @@ licence since v7); TipTap Pro extensions (paid); SheetJS Pro (paid); any cloud O
 
 ### 3.1 Licence decision
 HyperFormula is the only mature, Excel-compatible JS formula engine with a real dependency graph.
-Its free licence is GPL-3.0, so Tessera Office is licensed **GPL-3.0-or-later**. All other
+Its free licence is GPL-3.0, so Qalam Office is licensed **GPL-3.0-or-later**. All other
 dependencies (MIT, BSD, Apache-2.0, ISC, MPL-2.0) are GPL-3.0-compatible. This keeps the suite free
 forever and permits redistribution. If a permissive licence is ever required, HyperFormula would be
 replaced by an in-house engine (the formula layer is isolated behind `GridEngine` to allow this).
@@ -109,7 +109,7 @@ replaced by an in-house engine (the formula layer is isolated behind `GridEngine
 ## 4. Project folder structure
 
 ```
-tessera-office/
+qalam-office/
 ├─ docs/                     ARCHITECTURE.md, PROGRESS.md, BUILDING.md
 ├─ src/                      React/TypeScript frontend
 │  ├─ app/                   shell: App, ModuleRail, DocTabs, StatusBar, CommandPalette
@@ -133,7 +133,7 @@ tessera-office/
 └─ package.json
 ```
 
-## 5. Database design (SQLite, `<app-data>/tessera.db`)
+## 5. Database design (SQLite, `<app-data>/qalam.db`)
 
 ```sql
 CREATE TABLE schema_version (version INTEGER NOT NULL);
@@ -169,7 +169,7 @@ CREATE TABLE file_versions (id INTEGER PRIMARY KEY, path TEXT, snapshot_path TEX
 
 Migrations are applied in order by `storage.rs` using `schema_version`.
 
-## 6. Writer (Tessera Docs) strategy
+## 6. Writer (Qalam Docs) strategy
 
 * **Editing model:** ProseMirror (via TipTap) document schema extended with: page/section
   breaks, columns, headers/footers, footnotes, comments, tracked insert/delete marks, fields
@@ -185,7 +185,7 @@ Migrations are applied in order by `storage.rs` using `schema_version`.
   Linux WebKitGTK and Windows WebView2 both expose native print dialogs.
 * **Spell check:** Hunspell dictionaries (LGPL/MPL, per-language) via `nspell` (MIT) in a worker.
 
-## 7. Spreadsheet (Tessera Grid) strategy (as built)
+## 7. Spreadsheet (Qalam Sheets) strategy (as built)
 
 * **Grid:** custom `<canvas>` renderer over a native scroll container; only visible cells are
   drawn. A hidden textarea keeps keyboard/clipboard focus; an overlay textarea is the in-cell
@@ -201,7 +201,7 @@ Migrations are applied in order by `storage.rs` using `schema_version`.
 * **Not built:** charts, pivot tables, conditional formatting, comments, pictures, data
   validation, XLS/ODS.
 
-## 8. PDF Reader (Tessera Reader) strategy — viewer built; editing not built
+## 8. PDF Reader (Qalam PDF) strategy — viewer built; editing not built
 
 * **Rendering:** PDF.js (`pdfjs-dist`) in a worker. Virtualised page list: only pages near the
   viewport are rendered; canvases recycled. Text layer for selection/copy, find controller for

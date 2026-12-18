@@ -216,7 +216,7 @@ export async function saveDoc(id: string, opts: { saveAs?: boolean; silent?: boo
   if (opts.saveAs || !path || doc.readOnly || !canSave(doc.format)) {
     if (opts.silent) return false;
     if (path && !opts.saveAs && !canSave(doc.format)) {
-      toast('info', `Saving .${doc.format} isn't supported yet`, 'Choose a format Tessera can write.');
+      toast('info', `Saving .${doc.format} isn't supported yet`, 'Choose a format Qalam Office can write.');
     }
     path = await chooseSavePath(doc);
     if (!path) return false;

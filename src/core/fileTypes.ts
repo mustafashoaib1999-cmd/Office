@@ -67,7 +67,7 @@ export function saveFormats(kind: DocKind): FormatInfo[] {
 
 export const KIND_LABEL: Record<DocKind, string> = {
   docs: 'Docs',
-  grid: 'Grid',
+  grid: 'Sheets',
   reader: 'PDF',
 };
 
@@ -80,10 +80,10 @@ export const KIND_NOUN: Record<DocKind, string> = {
 /** Human explanation used when a format is recognised but not implemented yet. */
 export function unsupportedReason(path: string): string | null {
   const f = formatForPath(path);
-  if (!f) return `Tessera Office does not recognise “.${extname(path) || '?'}” files.`;
+  if (!f) return `Qalam Office does not recognise “.${extname(path) || '?'}” files.`;
   if (!f.open) {
     const modern = f.kind === 'docs' ? 'Word document (.docx)' : 'Excel workbook (.xlsx)';
-    return `${f.label} files (.${f.ext}) can't be opened by Tessera Office. Save it as a ${modern} in the app that made it, then open that file.`;
+    return `${f.label} files (.${f.ext}) can't be opened by Qalam Office. Save it as a ${modern} in the app that made it, then open that file.`;
   }
   return null;
 }

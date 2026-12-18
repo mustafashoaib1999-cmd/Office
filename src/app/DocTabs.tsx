@@ -1,17 +1,15 @@
-import { X, Plus, FileText, Sheet, FileType2 } from 'lucide-react';
+import { X, Plus } from 'lucide-react';
+import { AppIcon } from '../components/AppIcon';
 import { useShallow } from 'zustand/react/shallow';
 import { useWorkspace } from '../state/workspace';
 import { closeDoc, newDocument, renameDoc, saveDoc } from '../services/documents';
 import { openContextMenu } from '../components/Menu';
 import type { DocKind } from '../core/fileTypes';
 
-const ICON = { docs: FileText, grid: Sheet, reader: FileType2 };
-
 export function DocTabs({ kind }: { kind: DocKind }) {
   const docs = useWorkspace(useShallow((s) => s.docs.filter((d) => d.kind === kind)));
   const active = useWorkspace((s) => s.activeByKind[kind]);
   if (!docs.length) return null;
-  const Icon = ICON[kind];
   return (
     <div className="doc-tabs" role="tablist" aria-label="Open documents">
       {docs.map((d) => (
@@ -39,7 +37,7 @@ export function DocTabs({ kind }: { kind: DocKind }) {
           }
           title={d.path ?? d.title}
         >
-          <Icon size={14} className="doc-tab-icon" />
+          <AppIcon kind={kind} size={15} className="doc-tab-icon" />
           <span className="doc-tab-title">{d.title}</span>
           {d.dirty && <span className="dirty-dot" aria-label="Unsaved changes" />}
           <button

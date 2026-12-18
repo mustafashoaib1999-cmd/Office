@@ -33,12 +33,12 @@ export function showShortcuts() {
 export async function showAbout() {
   const info = await platform().appInfo();
   void showDialog({
-    title: 'About Tessera Office',
+    title: 'About Qalam Office',
     message: (
       <div className="about">
         <img src="/logo.svg" alt="" width={56} height={56} />
         <p>
-          <strong>Tessera Office</strong> {info.version}
+          <strong>Qalam Office</strong> {info.version}
           <br />
           Free documents and spreadsheets — offline first.
         </p>

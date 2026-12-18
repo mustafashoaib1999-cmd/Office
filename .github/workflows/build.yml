@@ -39,9 +39,9 @@ jobs:
           MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
         run: >-
           ./packaging/msix/build-msix.ps1 -Arch ${{ matrix.msix }}
-          -Exe src-tauri/target/release/tessera-office.exe
-          -Out src-tauri/target/release/bundle/msix/TesseraOffice_${{ matrix.msix }}.msix
+          -Exe src-tauri/target/release/qalam-office.exe
+          -Out src-tauri/target/release/bundle/msix/QalamOffice_${{ matrix.msix }}.msix
       - uses: actions/upload-artifact@v4
         with:
-          name: tessera-${{ matrix.name || runner.os }}
+          name: qalam-${{ matrix.name || runner.os }}
           path: src-tauri/target/release/bundle/

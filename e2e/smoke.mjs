@@ -210,7 +210,7 @@ try {
   await shot('09-settings');
 
   // ---------------------------------------------------------------- Grid
-  await page.click('.rail-btn:has-text("Grid")');
+  await page.click('.rail-btn:has-text("Sheets")');
   await page.click('.template-card:has-text("Blank workbook")');
   await page.waitForSelector('.grid-scroll');
   await page.waitForFunction(() => document.activeElement?.classList.contains('grid-ime'));

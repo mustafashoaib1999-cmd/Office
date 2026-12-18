@@ -124,7 +124,7 @@ export function registerGlobalCommands(): () => void {
       },
     },
     { id: 'help.shortcuts', label: 'Keyboard shortcuts', category: 'Help', icon: Keyboard, shortcut: 'Ctrl+/', run: showShortcuts },
-    { id: 'help.about', label: 'About Tessera Office', category: 'Help', icon: Info, run: showAbout },
+    { id: 'help.about', label: 'About Qalam Office', category: 'Help', icon: Info, run: showAbout },
   ];
   return registerCommands(cmds);
 }

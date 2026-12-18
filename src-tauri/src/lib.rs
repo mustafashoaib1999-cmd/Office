@@ -1,4 +1,4 @@
-//! Tessera Office native core.
+//! Qalam Office native core.
 
 pub mod commands;
 pub mod error;
@@ -33,7 +33,7 @@ pub fn run() {
             app.manage(launch::LaunchFiles(Mutex::new(launch::files_from_args(std::env::args(), &cwd))));
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(data_dir.join("recovery"))?;
-            let db = storage::Storage::open(&data_dir.join("tessera.db"))
+            let db = storage::Storage::open(&data_dir.join("qalam.db"))
                 .map_err(|e| Box::<dyn std::error::Error>::from(e.to_string()))?;
             log::info!("data directory: {}", data_dir.display());
             app.manage(AppState { db: Mutex::new(db), data_dir });
@@ -62,5 +62,5 @@ pub fn run() {
             commands::recovery_discard,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Tessera Office");
+        .expect("error while running Qalam Office");
 }

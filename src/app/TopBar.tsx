@@ -6,12 +6,11 @@ import {
   Loader2,
   LayoutGrid,
   Home,
-  FileText,
-  Sheet,
-  FileType2,
   Settings as Cog,
   type LucideIcon,
 } from "lucide-react";
+import { AppIcon } from "../components/AppIcon";
+import type { DocKind } from "../core/fileTypes";
 import { useSettings } from "../state/settings";
 import { useUi } from "../state/ui";
 import { useActiveDoc, useWorkspace, type ModuleId } from "../state/workspace";
@@ -22,19 +21,19 @@ import { Popover, type Anchor } from "../components/Popover";
 import { formatShortcut } from "../core/shortcuts";
 
 const MODULE_TITLES: Record<string, string> = {
-  home: "Tessera Office",
-  docs: "Tessera Docs",
-  grid: "Tessera Grid",
-  reader: "Tessera PDF",
+  home: "Qalam Office",
+  docs: "Qalam Docs",
+  grid: "Qalam Sheets",
+  reader: "Qalam PDF",
   settings: "Options",
 };
 
-const APPS: { id: ModuleId; label: string; icon: LucideIcon; color: string }[] =
+const APPS: { id: ModuleId; label: string; icon?: LucideIcon; app?: DocKind; color: string }[] =
   [
     { id: "home", label: "Home", icon: Home, color: "var(--brand)" },
-    { id: "docs", label: "Docs", icon: FileText, color: "var(--docs)" },
-    { id: "grid", label: "Grid", icon: Sheet, color: "var(--grid)" },
-    { id: "reader", label: "PDF", icon: FileType2, color: "var(--reader)" },
+    { id: "docs", label: "Docs", app: "docs", color: "var(--docs)" },
+    { id: "grid", label: "Sheets", app: "grid", color: "var(--grid)" },
+    { id: "reader", label: "PDF", app: "reader", color: "var(--reader)" },
   ];
 
 function go(m: ModuleId) {
@@ -77,9 +76,15 @@ function AppLauncher() {
                   go(a.id);
                 }}
               >
-                <span className="launcher-icon">
-                  <a.icon size={20} strokeWidth={1.7} />
-                </span>
+                {a.app ? (
+                  <span className="launcher-icon launcher-app-icon">
+                    <AppIcon kind={a.app} size={40} />
+                  </span>
+                ) : (
+                  <span className="launcher-icon">
+                    {a.icon && <a.icon size={20} strokeWidth={1.7} />}
+                  </span>
+                )}
                 {a.label}
               </button>
             ))}

@@ -64,7 +64,7 @@ export function createMemoryPlatform(): MemoryPlatform {
     appInfo: async (): Promise<AppInfo> => ({
       version: '0.1.0-browser',
       platform: 'browser',
-      dataDir: '/memory/.tessera',
+      dataDir: '/memory/.qalam',
       documentsDir: '/memory',
     }),
 
@@ -122,7 +122,7 @@ export function createMemoryPlatform(): MemoryPlatform {
     },
 
     recoverySave: async (meta, data) => {
-      const snap: RecoverySnapshot = { ...meta, snapshotPath: `/memory/.tessera/recovery/${meta.id}.snap`, savedAt: now() };
+      const snap: RecoverySnapshot = { ...meta, snapshotPath: `/memory/.qalam/recovery/${meta.id}.snap`, savedAt: now() };
       recovery.set(meta.id, { snap, data: data.slice() });
       return snap;
     },

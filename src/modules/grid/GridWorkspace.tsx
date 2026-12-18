@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { Sheet, FolderOpen, Plus, ChevronDown, ChevronUp, ChevronRight, X, ChevronLeft } from 'lucide-react';
+import { FolderOpen, Plus, ChevronDown, ChevronUp, ChevronRight, X, ChevronLeft } from 'lucide-react';
+import { AppIcon } from '../../components/AppIcon';
 import { Ribbon } from '../../components/Ribbon';
 import { DocTabs } from '../../app/DocTabs';
 import { StatusBar } from '../../app/StatusBar';
@@ -555,7 +556,7 @@ function GridStart() {
           {recents.length === 0 && <div className="recents-empty">Workbooks you open or save will appear here.</div>}
           {recents.slice(0, 12).map((r, i) => (
             <button key={r.path} className="recents-row app-recents-row stagger" style={{ '--i': i + 2 } as React.CSSProperties} onClick={() => void openPath(r.path)}>
-              <Sheet size={18} className="kind-grid" />
+              <AppIcon kind="grid" size={20} />
               <span className="truncate">{r.name}</span>
               <span className="truncate muted">{dirname(r.path)}</span>
               <span className="muted">{relativeTime(r.openedAt)}</span>

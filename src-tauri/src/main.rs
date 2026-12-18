@@ -4,7 +4,7 @@
 fn main() {
     #[cfg(target_os = "linux")]
     wsl_graphics_defaults();
-    tessera_lib::run()
+    qalam_lib::run()
 }
 
 /// Under WSL the WebView usually can't open the GPU (/dev/dri permission denied), which floods

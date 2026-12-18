@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Qalam PDF">
+  <title>Qalam PDF</title>
+  <path d="M13.5 3H29l11 11v27.5a3.5 3.5 0 0 1-3.5 3.5h-23A3.5 3.5 0 0 1 10 41.5v-35A3.5 3.5 0 0 1 13.5 3z" fill="#E0434F"/>
+  <path d="M31 14l9 9v-9z" fill="#000" opacity=".16"/>
+  <path d="M29 3v7.5a3.5 3.5 0 0 0 3.5 3.5H40z" fill="#F7B3B8"/>
+  <text x="24.5" y="35.4" text-anchor="middle" fill="#fff" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-weight="800" font-size="10.5" letter-spacing=".2">PDF</text>
+</svg>

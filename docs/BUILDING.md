@@ -1,4 +1,4 @@
-# Building and running Tessera Office
+# Building and running Qalam Office
 
 ## Prerequisites
 * Node.js 20+ and npm
@@ -34,6 +34,6 @@ Output: `src-tauri/target/release/bundle/`.
 Installers can only be built on their own OS; the GitHub Actions workflow in `.github/workflows/build.yml` builds both.
 
 ## Where data lives
-* Linux: `~/.local/share/org.tessera.office/` (`tessera.db`, `recovery/`)
-* Windows: `%APPDATA%\org.tessera.office\`
+* Linux: `~/.local/share/org.qalam.office/` (`qalam.db`, `recovery/`)
+* Windows: `%APPDATA%\org.qalam.office\`
 Your documents are always saved where you choose; the data folder holds only settings, the recent list and crash-recovery snapshots.

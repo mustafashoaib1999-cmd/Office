@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
-  FileText, Sheet, FileType2, FolderOpen, Pin, PinOff, Search, MoreHorizontal, RotateCcw, Trash2, Copy, PenLine,
+  FolderOpen, Pin, PinOff, Search, MoreHorizontal, RotateCcw, Trash2, Copy, PenLine,
   ListX, LifeBuoy,
 } from 'lucide-react';
+import { AppIcon } from '../../components/AppIcon';
 import { useWorkspace } from '../../state/workspace';
 import { useSettings } from '../../state/settings';
 import { openContextMenu, type MenuItem } from '../../components/Menu';
@@ -15,7 +16,6 @@ import { dirname, formatBytes, shortenPath } from '../../core/path';
 import { KIND_LABEL, type DocKind } from '../../core/fileTypes';
 import { toast } from '../../state/ui';
 
-const KIND_ICON = { docs: FileText, grid: Sheet, reader: FileType2 };
 
 export function greeting(): string {
   const h = new Date().getHours();
@@ -93,7 +93,7 @@ export function Home() {
           <section className="recovery-banner anim-drop" aria-label="Recovered documents">
             <LifeBuoy size={20} />
             <div className="flex-1">
-              <strong>Tessera recovered {recovery.length === 1 ? 'a document' : `${recovery.length} documents`}</strong>
+              <strong>Qalam recovered {recovery.length === 1 ? 'a document' : `${recovery.length} documents`}</strong>
               <div className="muted">These had unsaved changes when the app last closed.</div>
               <div className="recovery-list">
                 {recovery.map((r) => (
@@ -122,7 +122,7 @@ export function Home() {
               </div>
             </div>
             <div className="new-label">
-              <FileText size={16} /> Blank document
+              <AppIcon kind="docs" size={18} /> Blank document
             </div>
           </button>
           <button
@@ -134,7 +134,7 @@ export function Home() {
               <div className="paper grid-paper" />
             </div>
             <div className="new-label">
-              <Sheet size={16} /> Blank workbook
+              <AppIcon kind="grid" size={18} /> Blank workbook
             </div>
           </button>
           <button
@@ -146,7 +146,7 @@ export function Home() {
               <div className="paper pdf-paper">PDF</div>
             </div>
             <div className="new-label">
-              <FileType2 size={16} /> Open PDF…
+              <AppIcon kind="reader" size={18} /> Open PDF…
             </div>
           </button>
           <button className="new-card open-card" style={{ '--i': 3 } as React.CSSProperties} onClick={() => void openWithDialog()}>
@@ -190,7 +190,6 @@ export function Home() {
               </div>
             )}
             {list.map((r) => {
-              const Icon = KIND_ICON[r.kind];
               return (
                 <div
                   key={r.path}
@@ -201,7 +200,7 @@ export function Home() {
                   onKeyDown={(e) => e.key === 'Enter' && void openPath(r.path)}
                   onContextMenu={(e) => openContextMenu(e, menuFor(r))}
                 >
-                  <Icon size={18} className={`kind-${r.kind}`} />
+                  <AppIcon kind={r.kind} size={20} />
                   <button className="link-btn" onClick={() => void openPath(r.path)}>
                     {r.name}
                   </button>

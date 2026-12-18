@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { EditorContent } from '@tiptap/react';
 import { useShallow } from 'zustand/react/shallow';
-import { FileText, FolderOpen } from 'lucide-react';
+import { FolderOpen } from 'lucide-react';
+import { AppIcon } from '../../components/AppIcon';
 import { Ribbon } from '../../components/Ribbon';
 import { DocTabs } from '../../app/DocTabs';
 import { StatusBar } from '../../app/StatusBar';
@@ -223,7 +224,7 @@ function DocsStart() {
           {recents.length === 0 && <div className="recents-empty">Documents you open or save will appear here.</div>}
           {recents.slice(0, 12).map((r, i) => (
             <button key={r.path} className="recents-row app-recents-row stagger" style={{ '--i': i + 2 } as React.CSSProperties} onClick={() => void openPath(r.path)}>
-              <FileText size={18} className="kind-docs" />
+              <AppIcon kind="docs" size={20} />
               <span className="truncate">{r.name}</span>
               <span className="truncate muted">{dirname(r.path)}</span>
               <span className="muted">{relativeTime(r.openedAt)}</span>

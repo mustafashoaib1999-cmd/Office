@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileText, Sheet, FileType2, type LucideIcon } from 'lucide-react';
+import { AppIcon } from '../components/AppIcon';
+import type { DocKind } from '../core/fileTypes';
 import { useWorkspace } from '../state/workspace';
 import { useSettings } from '../state/settings';
 
-const APPS: Record<string, { name: string; icon: LucideIcon; color: string }> = {
-  docs: { name: 'Tessera Docs', icon: FileText, color: 'var(--docs)' },
-  grid: { name: 'Tessera Grid', icon: Sheet, color: 'var(--grid)' },
-  reader: { name: 'Tessera PDF', icon: FileType2, color: 'var(--reader)' },
+const APPS: Record<string, { name: string; kind: DocKind; color: string }> = {
+  docs: { name: 'Qalam Docs', kind: 'docs', color: 'var(--docs)' },
+  grid: { name: 'Qalam Sheets', kind: 'grid', color: 'var(--grid)' },
+  reader: { name: 'Qalam PDF', kind: 'reader', color: 'var(--reader)' },
 };
 
 /**
@@ -34,7 +35,7 @@ export function AppSplash() {
   return (
     <div className="app-splash" style={{ '--app': a.color } as React.CSSProperties} aria-hidden="true">
       <div className="app-splash-icon">
-        <a.icon size={54} strokeWidth={1.3} />
+        <AppIcon kind={a.kind} size={64} />
       </div>
       <div className="app-splash-name">{a.name}</div>
       <div className="app-splash-dots">

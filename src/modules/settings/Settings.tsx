@@ -190,7 +190,7 @@ export function Settings() {
         <section className="set-section">
           <h2>About</h2>
           <p>
-            Tessera Office {info?.version} · {info?.platform}
+            Qalam Office {info?.version} · {info?.platform}
             <br />
             <span className="muted">Data folder: {info?.dataDir}</span>
           </p>

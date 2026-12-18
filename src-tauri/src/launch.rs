@@ -1,5 +1,5 @@
 //! Files passed to the app by the operating system: "Open with", double-clicking a document,
-//! dragging a file onto the app icon, or `tessera-office file.docx` from a terminal.
+//! dragging a file onto the app icon, or `qalam-office file.docx` from a terminal.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -55,7 +55,7 @@ mod tests {
         let doc = dir.path().join("Report final.docx");
         std::fs::write(&doc, b"x").unwrap();
         let got = files_from_args(
-            args(&["tessera-office", "--flag", "missing.xlsx", "Report final.docx", dir.path().to_str().unwrap()]),
+            args(&["qalam-office", "--flag", "missing.xlsx", "Report final.docx", dir.path().to_str().unwrap()]),
             dir.path(),
         );
         assert_eq!(got.len(), 1);

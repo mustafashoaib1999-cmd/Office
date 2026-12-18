@@ -1,7 +1,7 @@
 /*
  * Desktop-office look & feel: app-coloured title bar, start pane, ribbon card on a grey band,
  * ruler, view buttons in the status bar — plus the motion that goes with it.
- * Colours and icons are Tessera's own; no third-party branding.
+ * Colours and icons are Qalam's own; no third-party branding.
  */
 :root {
   --brand: #5a48c8;
@@ -68,7 +68,7 @@
 /* ---------- start pane (left rail on start screens) ---------- */
 .rail { background: var(--app); border-right: 0; color: #fff; width: 84px; transition: background-color var(--dur-slow) var(--ease); animation: paneIn var(--dur-slow) var(--ease-out) both; }
 [data-theme='dark'] .rail { background: color-mix(in srgb, var(--app) 28%, #15161a); }
-.rail-logo img { filter: drop-shadow(0 2px 6px #0003); }
+.rail-logo img { width: 26px; height: 26px; padding: 4px; box-sizing: content-box; background: #fff; border-radius: 9px; box-shadow: 0 1px 4px #0003; }
 .rail-btn { width: 72px; color: #ffffffd9; }
 .rail-btn:hover { background: #ffffff1f; color: #fff; }
 .rail-btn.selected { background: #ffffff30; color: #fff; box-shadow: none; }
@@ -200,3 +200,18 @@ button.app-recents-row:hover { background: var(--bg-hover); }
 .pf-input { display: flex; align-items: center; gap: 6px; }
 .pf-input input { width: 100%; }
 .pf-input em { font-style: normal; color: var(--text-3); width: 16px; }
+
+/* ---------- app icons (folded-page style, public/icons) ---------- */
+.app-icon { flex: none; display: block; user-select: none; }
+.rail-app-icon {
+  width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: #fff;
+  box-shadow: 0 1px 4px #0002; transition: transform var(--dur) var(--ease-spring);
+}
+.rail-btn:hover .rail-app-icon { transform: translateY(-1px) scale(1.05); }
+[data-theme='dark'] .rail-app-icon { background: #f4f5f7; }
+.launcher-icon.launcher-app-icon { background: none; box-shadow: none; width: 40px; height: 40px; }
+.launcher-app-icon .app-icon { filter: drop-shadow(0 3px 6px #0002); }
+.app-splash-icon {
+  width: 104px; height: 104px; border-radius: 26px; background: #fff; display: grid; place-items: center;
+  box-shadow: 0 10px 30px #0003;
+}

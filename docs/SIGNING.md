@@ -27,7 +27,7 @@ SignPath. GitHub: **Settings → Password and authentication → Enable two-fact
 Read the conditions and fill in the application form on **https://signpath.org** (Apply).
 Check the current conditions there; they can change. Suggested answers:
 
-* **Project name:** Tessera Office
+* **Project name:** Qalam Office
 * **Repository:** https://github.com/mustafashoaib1999-cmd/Office
 * **Licence:** GPL-3.0-or-later
 * **Description:** Free, offline desktop office suite for Windows and Linux: word processor,

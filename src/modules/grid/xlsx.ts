@@ -184,7 +184,7 @@ function applyStyle(cell: ExcelJS.Cell, st: CellStyle) {
 
 export async function writeXlsx(book: Book): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Tessera Office';
+  wb.creator = 'Qalam Office';
   wb.created = new Date();
   book.sheets.forEach((meta, s) => {
     const ws = wb.addWorksheet(meta.name, {

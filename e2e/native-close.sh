@@ -1,5 +1,5 @@
 #!/bin/bash
-# Linux only. Requires: xvfb, python3-xlib. Run: xvfb-run -a e2e/native-close.sh src-tauri/target/release/tessera-office
+# Linux only. Requires: xvfb, python3-xlib. Run: xvfb-run -a e2e/native-close.sh src-tauri/target/release/qalam-office
 # Launch the app, send WM_DELETE_WINDOW (what clicking X does), report whether it exits.
 BIN=$1
 $BIN >/dev/null 2>&1 &
@@ -11,7 +11,7 @@ d = display.Display(); root = d.screen().root
 def find(w):
     try:
         n = w.get_wm_name()
-        if n and 'Tessera' in str(n): return w
+        if n and 'Qalam' in str(n): return w
     except Exception: pass
     for c in w.query_tree().children:
         r = find(c)

@@ -21,7 +21,7 @@ export const readerAdapter: ModuleAdapter = {
   kind: 'reader',
   defaultFormat: 'pdf',
   createBlank() {
-    throw new Error('Tessera Office opens PDFs but does not create them. Use Export to PDF in Docs.');
+    throw new Error('Qalam Office opens PDFs but does not create them. Use Export to PDF in Docs.');
   },
   async load(id, data, format) {
     if (format !== 'pdf') throw new Error(`The PDF viewer cannot read .${format} files`);

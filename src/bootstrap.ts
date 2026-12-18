@@ -63,6 +63,6 @@ export async function bootstrap(): Promise<void> {
   // Window title follows the active document.
   useWorkspace.subscribe(() => {
     const d = activeDoc();
-    platform().setWindowTitle(d ? `${d.dirty ? '• ' : ''}${d.title} — Tessera Office` : 'Tessera Office');
+    platform().setWindowTitle(d ? `${d.dirty ? '• ' : ''}${d.title} — Qalam Office` : 'Qalam Office');
   });
 }

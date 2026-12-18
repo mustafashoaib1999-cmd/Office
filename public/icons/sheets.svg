@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Qalam Sheets">
+  <title>Qalam Sheets</title>
+  <path d="M13.5 3H29l11 11v27.5a3.5 3.5 0 0 1-3.5 3.5h-23A3.5 3.5 0 0 1 10 41.5v-35A3.5 3.5 0 0 1 13.5 3z" fill="#13955F"/>
+  <path d="M31 14l9 9v-9z" fill="#000" opacity=".16"/>
+  <path d="M29 3v7.5a3.5 3.5 0 0 0 3.5 3.5H40z" fill="#8EDBB7"/>
+  <rect x="15" y="20" width="18" height="18" rx="1.4" fill="#fff"/>
+  <g fill="#13955F"><rect x="21.6" y="20" width="1.6" height="18"/><rect x="15" y="25.4" width="18" height="1.6"/><rect x="15" y="31" width="18" height="1.6"/></g>
+</svg>

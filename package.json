@@ -1,8 +1,8 @@
 {
-  "name": "tessera-office",
+  "name": "qalam-office",
   "private": true,
   "version": "0.1.0",
-  "description": "Tessera Office — free offline desktop suite: Docs, Grid and Reader",
+  "description": "Qalam Office — free offline desktop suite: Docs, Grid and Reader",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {

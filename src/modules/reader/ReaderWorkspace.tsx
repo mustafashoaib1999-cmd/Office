@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { ChevronDown, ChevronUp, FileType2, FolderOpen, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, FolderOpen, X } from 'lucide-react';
+import { AppIcon } from '../../components/AppIcon';
 import { RenderingCancelledException, TextLayer, type RenderTask } from 'pdfjs-dist';
 import { Ribbon } from '../../components/Ribbon';
 import { DocTabs } from '../../app/DocTabs';
@@ -574,7 +575,7 @@ function ReaderStart() {
           {recents.length === 0 && <div className="recents-empty">PDFs you open will appear here.</div>}
           {recents.slice(0, 12).map((r, i) => (
             <button key={r.path} className="recents-row app-recents-row stagger" style={{ '--i': i + 1 } as React.CSSProperties} onClick={() => void openPath(r.path)}>
-              <FileType2 size={18} className="kind-reader" />
+              <AppIcon kind="reader" size={20} />
               <span className="truncate">{r.name}</span>
               <span className="truncate muted">{dirname(r.path)}</span>
               <span className="muted">{relativeTime(r.openedAt)}</span>

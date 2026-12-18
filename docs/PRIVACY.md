@@ -1,6 +1,6 @@
-# Tessera Office privacy policy
+# Qalam Office privacy policy
 
-Tessera Office is a desktop word processor and spreadsheet that works entirely on your computer.
+Qalam Office is a desktop word processor and spreadsheet that works entirely on your computer.
 
 * It does not collect, send or sell any personal data. There is no account, analytics or telemetry.
 * Your documents are read and saved only where you choose. They are never uploaded anywhere.

@@ -260,7 +260,7 @@ export async function writeDocx(doc: JSONNode, page: PageSetup, title = 'Documen
 
   const d = new Document({
     title,
-    creator: 'Tessera Office',
+    creator: 'Qalam Office',
     styles: {
       default: {
         document: { run: { font: 'Calibri', size: 22 }, paragraph: { spacing: { after: 160, line: 276 } } },
