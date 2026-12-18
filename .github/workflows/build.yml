@@ -10,9 +10,11 @@ jobs:
             bundles: deb,rpm,appimage
           - os: windows-latest
             bundles: nsis,msi
+            msix: x64
           - os: windows-11-arm
             bundles: nsis
             name: Windows-ARM64
+            msix: arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +30,17 @@ jobs:
       - run: npm test
       - run: npm run test:rust
       - run: npx tauri build --bundles ${{ matrix.bundles }}
+      - name: Microsoft Store package (MSIX)
+        if: matrix.msix
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: >-
+          ./packaging/msix/build-msix.ps1 -Arch ${{ matrix.msix }}
+          -Exe src-tauri/target/release/tessera-office.exe
+          -Out src-tauri/target/release/bundle/msix/TesseraOffice_${{ matrix.msix }}.msix
       - uses: actions/upload-artifact@v4
         with:
           name: tessera-${{ matrix.name || runner.os }}

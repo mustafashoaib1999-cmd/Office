@@ -16,7 +16,7 @@ import { newId } from '../core/id';
 import { basename, extname, join, stem, withExtension } from '../core/path';
 import { platform, type RecoverySnapshot } from '../platform';
 import { settings } from '../state/settings';
-import { confirmDialog, errorMessage, promptDialog, showDialog, toast } from '../state/ui';
+import { confirmDialog, errorMessage, promptDialog, showDialog, toast, useUi } from '../state/ui';
 import { useWorkspace, type DocSession } from '../state/workspace';
 import { getAdapter } from './adapters';
 
@@ -95,6 +95,17 @@ export async function openWithDialog(kind?: DocKind): Promise<void> {
     ],
   });
   for (const p of paths ?? []) await openPath(p);
+}
+
+/** Open files handed over by the operating system or dropped on the window, one after another. */
+let handOff: Promise<unknown> = Promise.resolve();
+export function openHandedFiles(paths: string[]): Promise<unknown> {
+  handOff = handOff.then(async () => {
+    if (!paths.length) return;
+    useUi.getState().setBackstage(false);
+    for (const p of paths) await openPath(p);
+  });
+  return handOff;
 }
 
 export async function openPath(path: string): Promise<DocSession | null> {

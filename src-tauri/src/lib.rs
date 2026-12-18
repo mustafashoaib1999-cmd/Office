@@ -3,19 +3,34 @@
 pub mod commands;
 pub mod error;
 pub mod files;
+pub mod launch;
 pub mod storage;
 
 use commands::AppState;
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).try_init();
 
     tauri::Builder::default()
+        // Opening a document while the app is already running hands the file to the open
+        // window instead of starting a second copy.
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            let files = launch::files_from_args(argv, std::path::Path::new(&cwd));
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.unminimize();
+                let _ = win.set_focus();
+            }
+            if !files.is_empty() {
+                let _ = app.emit("open-files", files);
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            let cwd = std::env::current_dir().unwrap_or_default();
+            app.manage(launch::LaunchFiles(Mutex::new(launch::files_from_args(std::env::args(), &cwd))));
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(data_dir.join("recovery"))?;
             let db = storage::Storage::open(&data_dir.join("tessera.db"))
@@ -26,6 +41,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
+            commands::launch_files_take,
             commands::settings_get_all,
             commands::settings_set,
             commands::settings_reset,

@@ -249,3 +249,9 @@ mod tests {
         assert!(valid_id("").is_err());
     }
 }
+
+/// Files the app was started with ("Open with", double-click). Returned once.
+#[tauri::command]
+pub fn launch_files_take(files: State<crate::launch::LaunchFiles>) -> Vec<String> {
+    std::mem::take(&mut *files.0.lock().unwrap_or_else(|e| e.into_inner()))
+}

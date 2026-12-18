@@ -5,7 +5,7 @@ import { registerGridCommands } from './modules/grid/commands';
 import { registerGlobalCommands } from './app/globalCommands';
 import { registerDocsCommands } from './modules/docs/commands';
 import { handleGlobalKey } from './services/commands';
-import { closeAll, refreshRecents, refreshRecovery, startAutosave } from './services/documents';
+import { closeAll, openHandedFiles, refreshRecents, refreshRecovery, startAutosave } from './services/documents';
 import { useSettings } from './state/settings';
 import { useWorkspace, activeDoc } from './state/workspace';
 import { platform } from './platform';
@@ -47,6 +47,14 @@ export async function bootstrap(): Promise<void> {
   startAutosave();
 
   platform().onCloseRequested(() => closeAll());
+
+  // Documents opened from Windows/Linux ("Open with", double-click) or dropped on the window.
+  platform().onOpenFiles((paths) => void openHandedFiles(paths));
+  try {
+    await openHandedFiles(await platform().takeLaunchFiles());
+  } catch (e) {
+    console.error('opening launch files failed', e);
+  }
 
   // Window title follows the active document.
   useWorkspace.subscribe(() => {

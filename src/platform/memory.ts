@@ -9,6 +9,10 @@ export interface MemoryPlatform extends Platform {
   files: Map<string, { data: Uint8Array; modified: number }>;
   /** Queue answers for the next open/save dialogs (null = user cancelled). */
   queueDialog(answer: string | string[] | null): void;
+  /** Files the next takeLaunchFiles() returns (tests). */
+  launchFiles: string[];
+  /** Simulate the OS handing files to the running app (tests). */
+  handOver(paths: string[]): void;
 }
 
 export function createMemoryPlatform(): MemoryPlatform {
@@ -17,6 +21,7 @@ export function createMemoryPlatform(): MemoryPlatform {
   let recents: RecentFile[] = [];
   const recovery = new Map<string, { snap: RecoverySnapshot; data: Uint8Array }>();
   const dialogQueue: (string | string[] | null)[] = [];
+  const openHandlers = new Set<(paths: string[]) => void>();
   let tick = Date.now();
   const now = () => ++tick;
 
@@ -161,6 +166,19 @@ export function createMemoryPlatform(): MemoryPlatform {
     },
     setWindowTitle(title) {
       if (typeof document !== 'undefined') document.title = title;
+    },
+    launchFiles: [],
+    async takeLaunchFiles() {
+      const f = p.launchFiles;
+      p.launchFiles = [];
+      return f;
+    },
+    onOpenFiles(handler) {
+      openHandlers.add(handler);
+      return () => openHandlers.delete(handler);
+    },
+    handOver(paths) {
+      openHandlers.forEach((h) => h(paths));
     },
   };
   return p;

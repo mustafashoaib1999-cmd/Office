@@ -6,7 +6,7 @@ import { docsAdapter } from '../modules/docs/adapter';
 import { getEditor } from '../modules/docs/registry';
 import {
   autosaveTick, closeDoc, closeAll, duplicatePath, newDocument, openPath, refreshRecovery, renameDoc, restoreSnapshot,
-  saveDoc, trashPath, getDoc,
+  saveDoc, trashPath, getDoc, openHandedFiles,
 } from './documents';
 import { useWorkspace } from '../state/workspace';
 import { useUi } from '../state/ui';
@@ -223,5 +223,19 @@ describe('document lifecycle', () => {
     };
     await saveDoc(doc.id);
     expect(getDoc(doc.id)!.dirty).toBe(true);
+  });
+
+  it('opens files handed over by the system, skipping ones it cannot open', async () => {
+    const enc = new TextEncoder();
+    mem().files.set('C:\\Users\\me\\Notes.txt', { data: enc.encode('hello'), modified: 1 });
+    mem().files.set('/home/me/old.doc', { data: enc.encode('x'), modified: 1 });
+    await openHandedFiles(['C:\\Users\\me\\Notes.txt', '/home/me/old.doc']);
+    const docs = useWorkspace.getState().docs;
+    expect(docs.map((d) => d.title)).toEqual(['Notes.txt']);
+    expect(useWorkspace.getState().module).toBe('docs');
+    expect(useUi.getState().toasts.some((t) => t.title.includes('old.doc'))).toBe(true);
+    // Handing over the same file again activates it instead of opening a second copy.
+    await openHandedFiles(['C:\\Users\\me\\Notes.txt']);
+    expect(useWorkspace.getState().docs).toHaveLength(1);
   });
 });

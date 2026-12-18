@@ -94,6 +94,15 @@ No button pretends to work: anything not built is simply not in the ribbon.
 * Rust: 13 tests (`npm run test:rust`).
 * UI smoke (`npm run build && npm run test:e2e`): 33 steps covering Docs and Grid (typing, formulas, pointing, fill handle, copy/paste, filter, sort, sheets, save XLSX and reopen). It passed 6 of 7 runs on the final build; the one failure was not reproduced.
 
+## Opening files from the system
+* "Open with", double-clicking a .docx/.xlsx/.csv, and dragging files onto the window open them in the app (`src-tauri/src/launch.rs`, `openHandedFiles` in `services/documents.ts`).
+* Only one copy of the app runs: opening another file hands it to the open window.
+* PDF is not supported (dropped from scope); opening one shows an explanation.
+
+## Windows signing / Smart App Control
+* The NSIS/MSI installers are unsigned, so Smart App Control blocks them.
+* CI also builds Microsoft Store packages (`packaging/msix/`). Publishing through the Store gets them signed by Microsoft for free: steps in `docs/STORE.md`. Needs the owner's Partner Center account; not done yet.
+
 ## Not done
-* Windows code signing: unsigned builds are blocked by Windows Smart App Control. Run through WSL until a signed build exists.
+* Store submission (owner's account needed, see above).
 * Phase 6 extras (track changes, comments, charts, pivots, templates).

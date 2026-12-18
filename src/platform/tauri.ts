@@ -1,5 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { listen } from '@tauri-apps/api/event';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import type { Platform, RecentFile, RecoverySnapshot, FileStat, AppInfo } from './types';
 
@@ -77,6 +79,25 @@ export function createTauriPlatform(): Platform {
     },
     setWindowTitle(title) {
       getCurrentWindow().setTitle(title).catch(() => {});
+    },
+    takeLaunchFiles() {
+      return invoke<string[]>('launch_files_take');
+    },
+    onOpenFiles(handler) {
+      const unlisteners: (() => void)[] = [];
+      let disposed = false;
+      const keep = (p: Promise<() => void>) =>
+        p.then((u) => (disposed ? u() : unlisteners.push(u))).catch((e) => console.error(e));
+      keep(listen<string[]>('open-files', (e) => handler(e.payload)));
+      keep(
+        getCurrentWebview().onDragDropEvent((e) => {
+          if (e.payload.type === 'drop' && e.payload.paths.length) handler(e.payload.paths);
+        }),
+      );
+      return () => {
+        disposed = true;
+        unlisteners.forEach((u) => u());
+      };
     },
   };
 }

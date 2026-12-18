@@ -93,4 +93,9 @@ export interface Platform {
   /** Register a handler run when the user closes the window. Resolve true to allow closing. */
   onCloseRequested(handler: () => Promise<boolean>): () => void;
   setWindowTitle(title: string): void;
+
+  /** Files the app was launched with ("Open with", double-clicking a document). Returned once. */
+  takeLaunchFiles(): Promise<string[]>;
+  /** Files handed over later: opened from the OS while running, or dropped on the window. */
+  onOpenFiles(handler: (paths: string[]) => void): () => void;
 }
