@@ -12,7 +12,7 @@ jobs:
             bundles: nsis,msi
             msix: x64
           - os: windows-11-arm
-            bundles: nsis
+            bundles: nsis,msi
             name: Windows-ARM64
             msix: arm64
     runs-on: ${{ matrix.os }}

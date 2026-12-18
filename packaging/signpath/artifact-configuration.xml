@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration for the release workflow.
+     The artifact is a zip holding the MSI installers. Inside each MSI, the app's .exe files
+     (and any .dll) are signed first, then the MSI itself. Paste this into the project's
+     artifact configuration on signpath.io. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <msi-file path="*.msi" min-matches="1" max-matches="unbounded">
+      <pe-file-set>
+        <include path="**/*.exe" min-matches="1" max-matches="unbounded" />
+        <include path="**/*.dll" min-matches="0" max-matches="unbounded" />
+        <for-each>
+          <authenticode-sign />
+        </for-each>
+      </pe-file-set>
+      <authenticode-sign />
+    </msi-file>
+  </zip-file>
+</artifact-configuration>

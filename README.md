@@ -13,4 +13,23 @@ Built with Tauri 2, React, TypeScript, Rust and SQLite.
 * What works and what doesn't: [`docs/PROGRESS.md`](docs/PROGRESS.md)
 * Build and run: [`docs/BUILDING.md`](docs/BUILDING.md)
 
-Licence: GPL-3.0-or-later (required by the HyperFormula formula engine).
+Licence: GPL-3.0-or-later (required by the HyperFormula formula engine). See [`LICENSE`](LICENSE).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+* Only installers built by this repository's GitHub Actions workflow
+  ([`release.yml`](.github/workflows/release.yml)) from its public source are signed.
+* Team roles:
+  * Committers and reviewers: [mustafashoaib1999-cmd](https://github.com/mustafashoaib1999-cmd)
+  * Approvers: [mustafashoaib1999-cmd](https://github.com/mustafashoaib1999-cmd)
+* Every signing request is approved by hand by an approver.
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless specifically
+requested by the user or the person installing or operating it. Tessera Office has no accounts,
+telemetry, update checks or cloud features: documents stay on your computer. Details:
+[`docs/PRIVACY.md`](docs/PRIVACY.md).

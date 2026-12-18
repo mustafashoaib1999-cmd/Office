@@ -1,0 +1,70 @@
+# Builds the Windows installers (MSI, x64 and ARM64) and has them signed by SignPath Foundation.
+# Runs when a version tag (v0.1.0, v0.2.0, ...) is pushed, or by hand from the Actions tab.
+# Signing is skipped until the SignPath variables and secret exist (see docs/SIGNING.md).
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            arch: x64
+          - os: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:rust
+      - run: npx tauri build --bundles msi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msi-${{ matrix.arch }}
+          path: src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    if: vars.SIGNPATH_ORGANIZATION_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: msi-*, merge-multiple: true, path: unsigned }
+      - id: unsigned
+        uses: actions/upload-artifact@v4
+        with: { name: unsigned-installers, path: unsigned/, if-no-files-found: error }
+      # One signing request for both installers: SignPath signs the app inside each MSI, then the MSI.
+      # A project approver must approve it on signpath.io before it completes.
+      - uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 20000
+          output-artifact-directory: signed
+      - uses: actions/upload-artifact@v4
+        with: { name: tessera-signed-installers, path: signed/, if-no-files-found: error }
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" signed/*.msi --repo "$GITHUB_REPOSITORY" --title "Tessera Office $GITHUB_REF_NAME" --generate-notes
