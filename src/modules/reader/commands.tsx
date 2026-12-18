@@ -168,7 +168,7 @@ export function registerReaderCommands(): () => void {
     cmd('reader.actualSize', 'Actual size', Scan, () => patch({ zoom: 1, fit: null }), { shortcut: 'Ctrl+0', description: 'Show the page at 100%' }),
     cmd('reader.fitWidth', 'Fit width', MoveHorizontal, () => patch({ fit: 'width' }), { active: () => V()?.fit === 'width', shortcut: 'Ctrl+2' }),
     cmd('reader.fitPage', 'Fit page', RectangleVertical, () => patch({ fit: 'page' }), { active: () => V()?.fit === 'page', shortcut: 'Ctrl+1' }),
-    cmd('reader.rotateCw', 'Rotate right', RotateCw, () => rotate(90), { shortcut: 'Ctrl+Shift+=', globalShortcut: false, description: 'Rotate the view clockwise (the file is not changed)' }),
+    cmd('reader.rotateCw', 'Rotate right', RotateCw, () => rotate(90), { description: 'Rotate the view clockwise (the file is not changed)' }),
     cmd('reader.rotateCcw', 'Rotate left', RotateCcw, () => rotate(-90), { description: 'Rotate the view anticlockwise (the file is not changed)' }),
     cmd('reader.firstPage', 'First page', ChevronsUp, (d) => goToPage(d.id, 0), { enabled: () => !!V() && V()!.page > 0 }),
     cmd('reader.prevPage', 'Previous page', ChevronUp, (d, v) => goToPage(d.id, v.page - 1), { enabled: () => !!V() && V()!.page > 0 }),

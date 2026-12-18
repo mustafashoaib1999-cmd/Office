@@ -1,6 +1,7 @@
 import { HyperFormula, DetailedCellError, type RawCellContent } from 'hyperformula';
+import { addBooleanNames, registerExtraFunctions } from './extraFunctions';
 import {
-  type CellStyle, type Range, type SheetMeta, type PageSetup, DEFAULT_PAGE, key, unkey, newSheet, cloneSheet, norm, inRange, intersects, MAX_ROWS, MAX_COLS,
+  type CellStyle, type Range, type SheetMeta, type PageSetup, DEFAULT_PAGE, key, unkey, newSheet, cloneSheet, norm, inRange, intersects, MAX_ROWS, MAX_COLS, colIndex,
 } from './model';
 import { formatValue, isDateFormat, dateToSerial, serialToDate, type Formatted } from './format';
 
@@ -163,7 +164,9 @@ export class Book {
   private listeners = new Set<(edited: boolean) => void>();
 
   constructor(snapshot?: BookSnapshot) {
+    registerExtraFunctions();
     this.hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3', undoLimit: 0, maxRows: MAX_ROWS, maxColumns: MAX_COLS });
+    addBooleanNames(this.hf);
     if (snapshot) this.restoreBook(snapshot);
     else this.addSheetRaw('Sheet1');
   }
@@ -442,10 +445,42 @@ export class Book {
         const p = parseInput(text, st?.numFmt);
         const raw = typeof p.raw === 'string' && !p.raw.startsWith('=') && !p.raw.startsWith("'") ? rawText(p.raw) : p.raw;
         this.hf.setCellContents(this.addr(s, row, col), [[raw]]);
-        if (p.fmt) this.sheets[s].styles.set(key(row, col), { ...(st ?? {}), numFmt: p.fmt });
+        const fmt = p.fmt ?? (typeof raw === 'string' && raw.startsWith('=') && !st?.numFmt ? this.inferFormulaFormat(s, raw) : undefined);
+        if (fmt) this.sheets[s].styles.set(key(row, col), { ...(st ?? {}), numFmt: fmt });
       }
     });
   }
+  /**
+   * Like desktop spreadsheets, a formula built on a date, currency or percentage cell shows its
+   * result in that format (=A1+1 on a date is a date). Subtracting two dates gives a plain number.
+   */
+  inferFormulaFormat(s: number, formula: string): string | undefined {
+    const body = formula.slice(1).replace(/"[^"]*"/g, '""');
+    const lead = /^[\s(+-]*(?:(SUM|AVERAGE|MIN|MAX|ROUND|ROUNDUP|ROUNDDOWN|ABS|MEDIAN|SUMIF|SUMIFS|AVERAGEIF|AVERAGEIFS|IF|EDATE|EOMONTH|WORKDAY)\s*\()?/i.exec(body)!;
+    const refRe = /(?:(?:'((?:[^']|'')+)'|([A-Za-z_][\w.]*))!)?\$?([A-Za-z]{1,3})\$?(\d{1,7})(?![\w(])/g;
+    const rest = body.slice(lead[0].length);
+    const refs = [...rest.matchAll(refRe)];
+    // Only when the formula starts with a reference (or one of the functions above).
+    if (!refs.length || (!lead[1] && refs[0].index !== 0)) return undefined;
+    const fmtOf = (m: RegExpMatchArray) => {
+      const sheetName = (m[1] ?? m[2])?.replace(/''/g, "'");
+      const si = sheetName ? this.sheets.findIndex((x) => x.name.toLowerCase() === sheetName.toLowerCase()) : s;
+      if (si < 0) return undefined;
+      const c = colIndex(m[3]);
+      const r = Number(m[4]) - 1;
+      return this.style(si, r, c)?.numFmt;
+    };
+    const f = fmtOf(refs[0]);
+    if (!f) return undefined;
+    if (isDateFormat(f)) {
+      // =B1-A1 with two dates is a number of days.
+      const second = refs[1];
+      if (!lead[1] && second && /^\s*-\s*$/.test(rest.slice(refs[0].index! + refs[0][0].length, second.index)) && isDateFormat(fmtOf(second) ?? '')) return undefined;
+      return f;
+    }
+    return /[$€£%]/.test(f) ? f : undefined;
+  }
+
   /** Write a block of already-parsed contents (paste, fill, import). */
   setRaws(s: number, top: number, left: number, data: Raw[][], label = 'Paste') {
     const rows = data.length;

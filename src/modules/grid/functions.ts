@@ -1,4 +1,4 @@
-/** Function catalogue for Insert Function and the Formulas tab (all are implemented by HyperFormula). */
+/** Function catalogue for Insert Function and the Formulas tab (implemented by HyperFormula or extraFunctions.ts). */
 export interface FnInfo {
   name: string;
   args: string;
@@ -27,6 +27,7 @@ export const FUNCTIONS: FnInfo[] = [
   { name: 'PI', args: '', desc: 'The value of pi.', cat: 'Math' },
   { name: 'AVERAGE', args: 'number1, [number2], …', desc: 'Arithmetic mean.', cat: 'Statistical' },
   { name: 'AVERAGEIF', args: 'range, criteria, [average_range]', desc: 'Mean of cells that meet a condition.', cat: 'Statistical' },
+  { name: 'AVERAGEIFS', args: 'average_range, criteria_range1, criteria1, …', desc: 'Mean of cells that meet several conditions.', cat: 'Statistical' },
   { name: 'COUNT', args: 'value1, [value2], …', desc: 'Counts cells containing numbers.', cat: 'Statistical' },
   { name: 'COUNTA', args: 'value1, [value2], …', desc: 'Counts non-empty cells.', cat: 'Statistical' },
   { name: 'COUNTBLANK', args: 'range', desc: 'Counts empty cells.', cat: 'Statistical' },
@@ -35,6 +36,8 @@ export const FUNCTIONS: FnInfo[] = [
   { name: 'MAX', args: 'number1, [number2], …', desc: 'Largest value.', cat: 'Statistical' },
   { name: 'MIN', args: 'number1, [number2], …', desc: 'Smallest value.', cat: 'Statistical' },
   { name: 'MEDIAN', args: 'number1, [number2], …', desc: 'Middle value.', cat: 'Statistical' },
+  { name: 'MODE', args: 'number1, [number2], …', desc: 'Most frequent value.', cat: 'Statistical' },
+  { name: 'RANK', args: 'number, ref, [order]', desc: 'Position of a number in a list (0 = largest first).', cat: 'Statistical' },
   { name: 'STDEV', args: 'number1, [number2], …', desc: 'Sample standard deviation.', cat: 'Statistical' },
   { name: 'VAR', args: 'number1, [number2], …', desc: 'Sample variance.', cat: 'Statistical' },
   { name: 'LARGE', args: 'array, k', desc: 'k-th largest value.', cat: 'Statistical' },
@@ -47,6 +50,7 @@ export const FUNCTIONS: FnInfo[] = [
   { name: 'NOT', args: 'logical', desc: 'Reverses a logical value.', cat: 'Logical' },
   { name: 'XOR', args: 'logical1, [logical2], …', desc: 'Exclusive or.', cat: 'Logical' },
   { name: 'SWITCH', args: 'expression, value1, result1, …, [default]', desc: 'Matches a value against a list.', cat: 'Logical' },
+  { name: 'CONCAT', args: 'text1, [text2], …', desc: 'Joins text and ranges.', cat: 'Text' },
   { name: 'CONCATENATE', args: 'text1, [text2], …', desc: 'Joins text.', cat: 'Text' },
   { name: 'TEXTJOIN', args: 'delimiter, ignore_empty, text1, …', desc: 'Joins text with a delimiter.', cat: 'Text' },
   { name: 'LEFT', args: 'text, [num_chars]', desc: 'Characters from the start.', cat: 'Text' },

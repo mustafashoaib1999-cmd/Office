@@ -8,6 +8,9 @@ export const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in
 
 let current: Platform = isTauri ? createTauriPlatform() : createMemoryPlatform();
 
+// Browser preview only (never in the desktop app): let UI tests inspect the in-memory files.
+if (!isTauri && typeof window !== 'undefined') (window as unknown as { __tesseraMemory?: Platform }).__tesseraMemory = current;
+
 export function platform(): Platform {
   return current;
 }
