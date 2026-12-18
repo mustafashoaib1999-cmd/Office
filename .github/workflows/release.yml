@@ -1,5 +1,6 @@
 # Publishes a version on the repository's Releases page, where anyone can download it.
-# Runs when a version tag (v0.1.0, v0.2.0, ...) is pushed, or by hand from the Actions tab.
+# Runs when a version tag (v0.1.0, v0.2.0, ...) is pushed, when the `release` branch is pushed
+# (the tag is then made from the version in package.json), or by hand from the Actions tab.
 #
 # Windows: if SignPath is set up (see docs/SIGNING.md), the MSI installers are signed and only
 # those are published. Until then the plain .exe and .msi installers are published unsigned.
@@ -7,6 +8,7 @@ name: release
 on:
   push:
     tags: ['v*']
+    branches: [release]
   workflow_dispatch:
 permissions:
   contents: write
@@ -85,7 +87,7 @@ jobs:
 
   publish:
     needs: [build, sign]
-    if: always() && needs.build.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') && startsWith(github.ref, 'refs/tags/v')
+    if: always() && needs.build.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -108,13 +110,14 @@ jobs:
             note="docs/release-notes-unsigned.md"
           fi
           ls -l files
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then TAG="$GITHUB_REF_NAME"; else TAG="v$(jq -r .version package.json)"; fi
           # The release may already exist when it was made on the Releases page (which also makes the tag):
           # then add the installers to it instead.
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-              --title "Qalam Office $GITHUB_REF_NAME" --notes-file "$note"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" files/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Qalam Office $TAG" --notes-file "$note"
           else
-            gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" \
-              --title "Qalam Office $GITHUB_REF_NAME" --notes-file "$note"
+            gh release create "$TAG" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "Qalam Office $TAG" --notes-file "$note"
           fi
