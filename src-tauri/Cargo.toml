@@ -1,6 +1,6 @@
 [package]
 name = "qalam-office"
-version = "0.1.0"
+version = "0.1.1"
 description = "Qalam Office — free offline desktop suite"
 authors = ["Qalam Office contributors"]
 license = "GPL-3.0-or-later"
