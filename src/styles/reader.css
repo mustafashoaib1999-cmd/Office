@@ -59,3 +59,46 @@
   .reader-print img { display: block; break-after: page; page-break-after: always; }
   .reader-print img:last-child { break-after: auto; page-break-after: auto; }
 }
+
+/* ---------- Highlights and notes ---------- */
+.annot-hl-layer { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; }
+.annot-hl { position: absolute; border-radius: 2px; opacity: 0.85; animation: hlIn 0.22s var(--ease-out) both; transform-origin: left center; }
+.annot-hl.selected { outline: 2px solid color-mix(in srgb, var(--reader, #d93a3a) 70%, #000); outline-offset: 1px; opacity: 1; }
+@keyframes hlIn { from { transform: scaleX(0.2); opacity: 0; } to { transform: none; opacity: 0.85; } }
+.annot-note-layer { position: absolute; inset: 0; pointer-events: none; }
+.annot-note {
+  position: absolute; width: 28px; height: 28px; margin: -2px 0 0 -2px; padding: 2px; border: 0; border-radius: 6px; background: transparent;
+  pointer-events: auto; cursor: pointer; display: grid; place-items: center; filter: drop-shadow(0 2px 3px #0004);
+  transition: transform var(--dur-fast) var(--ease-out); animation: pop var(--dur) var(--ease-out) both;
+}
+.annot-note:hover { transform: scale(1.12); }
+.annot-note.selected { background: #00000014; outline: 2px solid var(--reader, #d93a3a); }
+.annot-pop {
+  position: absolute; z-index: 20; pointer-events: auto; width: 268px; background: var(--bg-elev, #fff); color: var(--text);
+  border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg, 0 12px 32px #0003); padding: 6px; cursor: default;
+}
+.annot-pop.note { border-top: 4px solid #ffd84d; }
+.annot-pop-bar { display: flex; align-items: center; gap: 4px; }
+.annot-pop-title { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; margin-right: auto; padding-left: 4px; }
+.annot-swatches { display: inline-flex; gap: 3px; margin-right: 2px; }
+.annot-swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #0003; padding: 0; cursor: pointer; transition: transform var(--dur-fast) var(--ease-out); }
+.annot-swatch:hover { transform: scale(1.18); }
+.annot-swatch.on { box-shadow: 0 0 0 2px var(--bg-elev, #fff), 0 0 0 4px var(--text-2, #555); }
+.annot-text {
+  display: block; width: 100%; min-height: 84px; margin-top: 6px; resize: vertical; border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 8px; font: inherit; font-size: 13px; line-height: 1.45; background: var(--bg); color: var(--text); outline: none; user-select: text;
+}
+.annot-text:focus { border-color: var(--reader, #d93a3a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--reader, #d93a3a) 18%, transparent); }
+.annot-selbar {
+  position: fixed; z-index: 70; display: flex; align-items: center; gap: 5px; padding: 5px 7px; border-radius: 999px;
+  background: var(--bg-elev, #fff); border: 1px solid var(--border); box-shadow: var(--shadow-lg, 0 10px 28px #0003);
+}
+.annot-selbar .annot-swatch { width: 20px; height: 20px; }
+.annot-selbar-icon { color: var(--text-2); margin: 0 2px; }
+.annot-selbar-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+.reader-scroll[data-tool='note'] .pdf-page { cursor: copy; }
+.reader-scroll[data-tool='note'] .textLayer { pointer-events: none; }
+.reader-scroll[data-tool='highlight'] .textLayer :is(span, br) {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 21l3-1 11-11-2-2L4 18z' fill='%23ffe34d' stroke='%23333' stroke-width='1.3'/%3E%3Cpath d='M15 7l2 2 3-3-2-2z' fill='%23666'/%3E%3C/svg%3E") 2 22, text;
+}
+.reader-scroll[data-tool='highlight'] .textLayer ::selection { background: rgb(255 214 0 / 0.45); }

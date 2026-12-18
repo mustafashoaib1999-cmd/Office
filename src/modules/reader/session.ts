@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import { useWorkspace } from '../../state/workspace';
 import { buildPageText, findInPages, type FindOptions, type Match, type PageText } from './pdf';
 
@@ -11,7 +11,12 @@ export const PAGE_PAD = 20;
 export interface ReaderDoc {
   id: string;
   pdf: PDFDocumentProxy;
+  /** The file as opened or last saved. */
   bytes: Uint8Array;
+  /** Page objects of `pdf`, for converting between screen and PDF coordinates. */
+  pages: PDFPageProxy[];
+  /** The file with the current highlights and notes, prepared in the background for crash recovery. */
+  pending: Uint8Array | null;
   /** Page sizes in CSS px at 100% zoom, with the page's own rotation applied. */
   sizes: { w: number; h: number }[];
   /** The page's own /Rotate value. */
@@ -26,6 +31,7 @@ const docs = new Map<string, ReaderDoc>();
 export async function openReaderDoc(id: string, pdf: PDFDocumentProxy, bytes: Uint8Array): Promise<ReaderDoc> {
   const sizes: ReaderDoc['sizes'] = [];
   const baseRotation: number[] = [];
+  const pageList: PDFPageProxy[] = [];
   // Page sizes are needed up front to lay out the scroll area; this is cheap (no rendering).
   const BATCH = 32;
   for (let i = 1; i <= pdf.numPages; i += BATCH) {
@@ -33,6 +39,7 @@ export async function openReaderDoc(id: string, pdf: PDFDocumentProxy, bytes: Ui
       Array.from({ length: Math.min(BATCH, pdf.numPages - i + 1) }, (_, k) => pdf.getPage(i + k)),
     );
     for (const p of pages) {
+      pageList.push(p);
       const vp = p.getViewport({ scale: CSS_PER_PT });
       sizes.push({ w: vp.width, h: vp.height });
       baseRotation.push(p.rotate);
@@ -46,10 +53,21 @@ export async function openReaderDoc(id: string, pdf: PDFDocumentProxy, bytes: Ui
   } catch {
     /* metadata is optional */
   }
-  const d: ReaderDoc = { id, pdf, bytes, sizes, baseRotation, texts: sizes.map(() => null), textsReady: null, title };
+  const d: ReaderDoc = { id, pdf, bytes, pages: pageList, pending: null, sizes, baseRotation, texts: sizes.map(() => null), textsReady: null, title };
   docs.set(id, d);
   useReader.getState().init(id);
   return d;
+}
+
+/** Show different bytes for the same document (used to hide annotations the viewer draws itself). */
+export async function replaceDisplay(d: ReaderDoc, pdf: PDFDocumentProxy): Promise<void> {
+  const pages: PDFPageProxy[] = [];
+  for (let i = 1; i <= pdf.numPages; i++) pages.push(await pdf.getPage(i));
+  const old = d.pdf;
+  d.pdf = pdf;
+  d.pages = pages;
+  useReader.getState().patch(d.id, (v) => ({ rev: v.rev + 1 }));
+  setTimeout(() => void old.loadingTask.destroy(), 1000);
 }
 
 export function getReaderDoc(id: string | undefined): ReaderDoc | undefined {
@@ -136,6 +154,8 @@ export interface ReaderView {
   page: number;
   thumbs: boolean;
   find: FindState;
+  /** Bumped when the displayed PDF is replaced, so pages render again. */
+  rev: number;
   /** Requested scroll target; the viewer consumes it. */
   goto: { page: number; seq: number; match?: Match } | null;
 }
@@ -146,6 +166,7 @@ const NEW_VIEW: ReaderView = {
   rotation: 0,
   page: 0,
   thumbs: true,
+  rev: 0,
   find: { open: false, query: '', opts: {}, matches: [], index: -1, busy: false },
   goto: null,
 };

@@ -1,10 +1,26 @@
-import { Percent } from 'lucide-react';
+import { Highlighter, Percent } from 'lucide-react';
+import { HIGHLIGHT_COLORS } from './annotations';
+import { useAnnotUi } from './annotActions';
 import type { RibbonTab } from '../../components/Ribbon';
 import { activeReaderDoc, useReader, ZOOM_STEPS } from './session';
 
 const setZoom = (z: number) => {
   const d = activeReaderDoc();
   if (d) useReader.getState().patch(d.id, { zoom: z, fit: null });
+};
+
+const highlightSplit = {
+  type: 'split' as const,
+  id: 'reader.highlight',
+  icon: Highlighter,
+  size: 'large' as const,
+  swatch: () => useAnnotUi.getState().color,
+  menu: () =>
+    HIGHLIGHT_COLORS.map((c) => ({
+      label: c.name,
+      checked: useAnnotUi.getState().color === c.value,
+      onSelect: () => useAnnotUi.getState().set({ color: c.value, tool: 'highlight' }),
+    })),
 };
 
 export function readerRibbon(): RibbonTab[] {
@@ -22,6 +38,7 @@ export function readerRibbon(): RibbonTab[] {
       label: 'Home',
       groups: [
         { label: 'Clipboard', items: [{ type: 'command', id: 'reader.copy', size: 'large' }] },
+        { label: 'Annotate', items: [highlightSplit, { type: 'command', id: 'reader.note', size: 'large' }] },
         {
           label: 'Navigate',
           items: [
@@ -41,6 +58,15 @@ export function readerRibbon(): RibbonTab[] {
         { label: 'Rotate', items: [{ type: 'command', id: 'reader.rotateCcw', size: 'large' }, { type: 'command', id: 'reader.rotateCw', size: 'large' }] },
         { label: 'Find', items: [{ type: 'command', id: 'reader.find', size: 'large' }] },
         { label: 'Print', items: [{ type: 'command', id: 'reader.print', size: 'large' }] },
+      ],
+    },
+    {
+      id: 'comment',
+      label: 'Comment',
+      groups: [
+        { label: 'Tools', items: [{ type: 'command', id: 'reader.selectTool', size: 'large' }, highlightSplit, { type: 'command', id: 'reader.note', size: 'large' }] },
+        { label: 'Manage', items: [{ type: 'command', id: 'reader.clearAnnots', size: 'large' }] },
+        { label: 'Save', items: [{ type: 'command', id: 'file.save', size: 'large' }, { type: 'command', id: 'file.saveAs', size: 'large' }] },
       ],
     },
     {

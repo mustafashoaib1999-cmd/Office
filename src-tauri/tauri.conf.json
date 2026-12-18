@@ -16,10 +16,10 @@
         "title": "Qalam Office",
         "width": 1360,
         "height": 860,
-        "minWidth": 900,
-        "minHeight": 600,
+        "minWidth": 640,
+        "minHeight": 460,
         "center": true,
-        "visible": true
+        "visible": false
       }
     ],
     "security": {
@@ -35,12 +35,16 @@
     "license": "GPL-3.0-or-later",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "fileAssociations": [
-      { "ext": ["docx"], "name": "Word document", "role": "Editor", "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
-      { "ext": ["xlsx"], "name": "Spreadsheet", "role": "Editor", "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
-      { "ext": ["csv"], "name": "CSV file", "role": "Editor", "mimeType": "text/csv" },
-      { "ext": ["pdf"], "name": "PDF document", "role": "Viewer", "mimeType": "application/pdf" }
+      { "ext": ["docx"], "name": "QalamOffice.Document", "description": "Document (.docx)", "role": "Editor", "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+      { "ext": ["xlsx"], "name": "QalamOffice.Workbook", "description": "Spreadsheet (.xlsx)", "role": "Editor", "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+      { "ext": ["csv"], "name": "QalamOffice.Csv", "description": "CSV file", "role": "Editor", "mimeType": "text/csv" },
+      { "ext": ["pdf"], "name": "QalamOffice.Pdf", "description": "PDF document", "role": "Viewer", "mimeType": "application/pdf" }
     ],
+    "resources": { "icons/filetypes/": "filetypes/" },
     "linux": { "deb": { "depends": [] } },
-    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" } }
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": { "installerHooks": "windows/hooks.nsh" }
+    }
   }
 }

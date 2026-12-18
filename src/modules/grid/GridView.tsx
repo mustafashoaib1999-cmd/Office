@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { registerZoom, zoomTo } from '../../services/zoom';
 import { ArrowDownAZ, ArrowUpAZ, ClipboardPaste, Copy, Eraser, Scissors, Trash2, EyeOff, Eye, MoveHorizontal, MoveVertical, FilterX, BetweenHorizontalStart, BetweenVerticalStart } from 'lucide-react';
 import { useTick } from '../../state/tick';
 import { openContextMenu, type MenuItem } from '../../components/Menu';
@@ -472,12 +473,19 @@ export function GridView({ s }: { s: GridSession }) {
     }
   };
 
-  const onWheel = (e: React.WheelEvent) => {
-    if (e.ctrlKey) {
-      e.preventDefault();
-      useGridView.getState().zoomBy(e.deltaY < 0 ? 10 : -10);
-    }
-  };
+  // Ctrl+wheel and touchpad pinch are handled by the shared zoom controller (services/zoom).
+  useEffect(
+    () =>
+      registerZoom('grid', {
+        get: () => useGridView.getState().zoom,
+        set: (z) => useGridView.getState().set({ zoom: z }),
+        reset: () => zoomTo(100),
+        min: 10,
+        max: 400,
+        scroller: () => scrollRef.current,
+      }),
+    [],
+  );
 
   // ------------------------------------------------------------ context menu
   const onContextMenu = (e: React.MouseEvent) => {
@@ -810,7 +818,6 @@ export function GridView({ s }: { s: GridSession }) {
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onDoubleClick={onDoubleClick}
-        onWheel={onWheel}
         onContextMenu={onContextMenu}
         data-testid="grid-surface"
       >

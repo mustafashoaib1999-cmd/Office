@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { zoomStep, zoomTo } from '../../services/zoom';
 import {
   Undo2, Redo2, Scissors, Copy, ClipboardPaste, Bold, Italic, Underline, Strikethrough, AArrowUp, AArrowDown, AlignLeft, AlignCenter, AlignRight,
   AlignVerticalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, WrapText, TableCellsMerge, TableCellsSplit, DollarSign, Percent,
@@ -348,7 +349,7 @@ function freezeAt(s: GridSession, rows: number, cols: number) {
   s.book.setFreeze(sheetIdx(s), rows, cols);
 }
 
-const zoom = (d: number) => () => useGridView.getState().zoomBy(d);
+const zoom = (d: number) => () => zoomStep(d > 0 ? 1 : -1);
 
 export const CELL_STYLES: { label: string; style: Record<string, unknown> }[] = [
   { label: 'Normal', style: {} },
@@ -441,13 +442,13 @@ export function registerGridCommands(): () => void {
     }),
     cmd('grid.formatCells', 'Number format…', SlidersHorizontal, formatCellsDialog, { shortcut: 'Ctrl+1', description: 'Choose or type a number format code' }),
 
-    cmd('grid.insertRows', 'Insert rows', BetweenHorizontalStart, (s) => { const r = rowsOf(s); s.book.insertRows(sheetIdx(s), r.at, Math.min(r.n, 10000)); }, { shortcut: 'Ctrl+Shift++' }),
+    cmd('grid.insertRows', 'Insert rows', BetweenHorizontalStart, (s) => { const r = rowsOf(s); s.book.insertRows(sheetIdx(s), r.at, Math.min(r.n, 10000)); }, { shortcut: 'Ctrl+Alt+Plus' }),
     cmd('grid.insertCols', 'Insert columns', BetweenVerticalStart, (s) => { const c = colsOf(s); s.book.insertCols(sheetIdx(s), c.at, Math.min(c.n, 1000)); }),
     cmd('grid.deleteRows', 'Delete rows', Trash2, async (s) => {
       const { at, n } = rowsOf(s);
       if (n > 1000 && !(await confirmDialog('Delete rows', `Delete ${n.toLocaleString()} rows?`, 'Delete', true))) return;
       s.book.deleteRows(sheetIdx(s), at, n);
-    }, { shortcut: 'Ctrl+-' }),
+    }, { shortcut: 'Ctrl+Alt+-' }),
     cmd('grid.deleteCols', 'Delete columns', Trash2, (s) => { const c = colsOf(s); s.book.deleteCols(sheetIdx(s), c.at, c.n); }),
     cmd('grid.insertSheet', 'Insert sheet', SheetIcon, (s) => s.book.addSheet(), { shortcut: 'Shift+F11' }),
     cmd('grid.deleteSheet', 'Delete sheet', CopyX, async (s) => {
@@ -543,9 +544,9 @@ export function registerGridCommands(): () => void {
       active: () => useGridView.getState().showFormulas,
       enabled: () => !!S(),
     }),
-    cmd('grid.zoomIn', 'Zoom in', ZoomIn, zoom(10), { enabled: () => !!S() }),
-    cmd('grid.zoomOut', 'Zoom out', ZoomOut, zoom(-10), { enabled: () => !!S() }),
-    cmd('grid.zoom100', '100%', Scan, () => useGridView.getState().set({ zoom: 100 }), { enabled: () => !!S() }),
+    cmd('grid.zoomIn', 'Zoom in', ZoomIn, zoom(10), { shortcut: 'Ctrl+Plus', enabled: () => !!S() }),
+    cmd('grid.zoomOut', 'Zoom out', ZoomOut, zoom(-10), { shortcut: 'Ctrl+Minus', enabled: () => !!S() }),
+    cmd('grid.zoom100', '100%', Scan, () => zoomTo(100), { shortcut: 'Ctrl+0', enabled: () => !!S() }),
     cmd('grid.zoomSelection', 'Zoom to selection', Scan, (s) => {
       const g = s.book.clipToUsed(sheetIdx(s), range(s));
       const el = document.querySelector('.grid-scroll') as HTMLElement | null;

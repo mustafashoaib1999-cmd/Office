@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronUp, Pin, type LucideIcon } from 'lucide-react';
 import { useCommands, getCommand, isEnabled, disabledReason, runCommand, type Command } from '../services/commands';
 import { useTick } from '../state/tick';
@@ -280,19 +281,167 @@ export function Ribbon({ tabs: allTabs, accent }: { tabs: RibbonTab[]; accent?: 
         </button>
       </div>
       {showBody && (
-        <div className={`ribbon-body${peek ? ' peek' : ''}`} key={tab.id} onClick={() => peek && setPeek(false)}>
-          {tab.groups.map((g, gi) => (
-            <div className="rb-group" key={g.label} style={{ '--i': gi } as React.CSSProperties}>
-              <div className="rb-group-items">
-                {g.items.map((it, i) => (
-                  <Item key={i} item={it} />
-                ))}
-              </div>
-              <div className="rb-group-label">{g.label}</div>
-            </div>
-          ))}
-        </div>
+        <RibbonBody key={tab.id} tab={tab} peek={peek} onPeekClose={() => peek && setPeek(false)} />
       )}
     </div>
+  );
+}
+
+/** Natural (expanded) and collapsed widths of ribbon groups, cached per tab and group. */
+const widthCache = new Map<string, { full: number; small: number }>();
+const COLLAPSED_GUESS = 72;
+
+/**
+ * Ribbon body that adapts to the window width like a desktop office suite: when the groups don't fit,
+ * the rightmost groups fold into a single dropdown button each, which opens the whole group in a panel.
+ */
+function RibbonBody({ tab, peek, onPeekClose }: { tab: RibbonTab; peek: boolean; onPeekClose: () => void }) {
+  const body = useRef<HTMLDivElement>(null);
+  const [folded, setFolded] = useState(0); // number of groups folded, counted from the right
+  const [open, setOpen] = useState<{ gi: number; anchor: Anchor } | null>(null);
+  const n = tab.groups.length;
+
+  const measure = useCallback(() => {
+    const el = body.current;
+    if (!el) return;
+    // Record the widths of whatever is rendered right now.
+    el.querySelectorAll<HTMLElement>(':scope > [data-group]').forEach((g) => {
+      const key = `${tab.id}:${g.dataset.group}`;
+      const w = g.getBoundingClientRect().width;
+      const c = widthCache.get(key) ?? { full: 0, small: COLLAPSED_GUESS };
+      if (g.dataset.folded === '1') c.small = w;
+      else c.full = w;
+      widthCache.set(key, c);
+    });
+    const cs = getComputedStyle(el);
+    const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+    const widths = tab.groups.map((g) => widthCache.get(`${tab.id}:${g.label}`) ?? { full: 0, small: COLLAPSED_GUESS });
+    // Unknown full widths: unfold everything once so they can be measured.
+    if (widths.some((w) => !w.full)) {
+      setFolded(0);
+      return;
+    }
+    let k = 0;
+    let total = widths.reduce((a, w) => a + w.full, 0);
+    while (total > avail && k < n) {
+      const w = widths[n - 1 - k];
+      total += w.small - w.full;
+      k++;
+    }
+    setFolded((f) => (f === k ? f : k));
+  }, [tab, n]);
+
+  useLayoutEffect(measure);
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
+
+  return (
+    <div className={`ribbon-body${peek ? ' peek' : ''}`} ref={body} onClick={onPeekClose}>
+      {tab.groups.map((g, gi) => {
+        const isFolded = gi >= n - folded;
+        if (isFolded) {
+          const first = firstIcon(g.items);
+          return (
+            <div className="rb-group rb-folded" key={g.label} data-group={g.label} data-folded="1" style={{ '--i': gi } as React.CSSProperties}>
+              <button
+                className={`rb-btn rb-large rb-fold-btn${open?.gi === gi ? ' active' : ''}`}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const r = e.currentTarget.getBoundingClientRect();
+                  setOpen(open?.gi === gi ? null : { gi, anchor: { x: r.left, y: r.top, h: r.height } });
+                }}
+                aria-haspopup="true"
+                aria-expanded={open?.gi === gi}
+                title={g.label}
+              >
+                {first ? first : <ChevronDown size={26} strokeWidth={1.5} />}
+                <span className="rb-label">
+                  {g.label} <ChevronDown size={10} />
+                </span>
+              </button>
+            </div>
+          );
+        }
+        return (
+          <div className="rb-group" key={g.label} data-group={g.label} style={{ '--i': gi } as React.CSSProperties}>
+            <div className="rb-group-items">
+              {g.items.map((it, i) => (
+                <Item key={i} item={it} />
+              ))}
+            </div>
+            <div className="rb-group-label">{g.label}</div>
+          </div>
+        );
+      })}
+      {open && tab.groups[open.gi] && (
+        <FoldPanel anchor={open.anchor} group={tab.groups[open.gi]} onClose={() => setOpen(null)} />
+      )}
+    </div>
+  );
+}
+
+/** The icon of the first command in a group, shown on its folded button. */
+function firstIcon(items: RibbonItem[]): ReactNode {
+  for (const it of items) {
+    if (it.type === 'command') {
+      const c = getCommand(it.id);
+      if (c?.icon) return <c.icon size={26} strokeWidth={1.5} />;
+    } else if (it.type === 'split' || it.type === 'menu') {
+      return <it.icon size={26} strokeWidth={1.5} />;
+    } else if (it.type === 'row' || it.type === 'stack') {
+      const r = firstIcon(it.items);
+      if (r) return r;
+    }
+  }
+  return null;
+}
+
+/** Dropdown panel showing a folded group in full. Clicks inside its own menus don't close it. */
+function FoldPanel({ anchor, group, onClose }: { anchor: Anchor; group: RibbonGroup; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: anchor.x, top: anchor.y + (anchor.h ?? 0) + 2 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    let left = anchor.x;
+    if (left + r.width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - r.width - 8);
+    setPos({ left, top: anchor.y + (anchor.h ?? 0) + 2 });
+  }, [anchor.x, anchor.y, anchor.h]);
+  useEffect(() => {
+    const down = (e: MouseEvent) => {
+      const t = e.target as Element;
+      if (ref.current?.contains(t) || t.closest?.('.popover, .tooltip')) return;
+      onClose();
+    };
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const t = setTimeout(() => document.addEventListener('mousedown', down), 0);
+    document.addEventListener('keydown', key);
+    window.addEventListener('resize', onClose);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('mousedown', down);
+      document.removeEventListener('keydown', key);
+      window.removeEventListener('resize', onClose);
+    };
+  }, [onClose]);
+  return createPortal(
+    <div ref={ref} className="rb-fold-panel anim-pop" style={{ left: pos.left, top: pos.top }} onClick={(e) => e.stopPropagation()}>
+      <div className="rb-group">
+        <div className="rb-group-items">
+          {group.items.map((it, i) => (
+            <Item key={i} item={it} />
+          ))}
+        </div>
+        <div className="rb-group-label">{group.label}</div>
+      </div>
+    </div>,
+    document.body,
   );
 }

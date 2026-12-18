@@ -1,11 +1,14 @@
 import {
   ZoomIn, ZoomOut, Scan, MoveHorizontal, RectangleVertical, RotateCw, RotateCcw, ChevronsUp, ChevronUp, ChevronDown, ChevronsDown, Hash, Search,
-  PanelLeft, Printer, Info, Copy,
+  PanelLeft, Printer, Info, Copy, Highlighter, StickyNote, MousePointer2, Eraser,
 } from 'lucide-react';
+import { zoomStep, zoomReset } from '../../services/zoom';
+import { useAnnotUi, highlightSelection, updateAnnots } from './annotActions';
+import { annotsOf, drawAnnots } from './annotations';
 import { registerCommands, type Command } from '../../services/commands';
-import { promptDialog, showDialog, toast, errorMessage } from '../../state/ui';
+import { promptDialog, showDialog, toast, errorMessage, confirmDialog } from '../../state/ui';
 import { formatBytes } from '../../core/path';
-import { CSS_PER_PT, activeReaderDoc, goToPage, stepZoom, useReader, viewOf, type ReaderDoc, type ReaderView } from './session';
+import { CSS_PER_PT, activeReaderDoc, goToPage, useReader, viewOf, type ReaderDoc, type ReaderView } from './session';
 
 const D = () => activeReaderDoc();
 const V = (): ReaderView | undefined => {
@@ -80,6 +83,13 @@ async function printPdf(d: ReaderDoc): Promise<void> {
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, c.width, c.height);
       await page.render({ canvas: c, canvasContext: ctx, viewport: vp }).promise;
+      const mine = annotsOf(d.id).filter((a) => a.page === i - 1);
+      if (mine.length)
+        drawAnnots(ctx, mine, (r) => {
+          const [x1, y1] = vp.convertToViewportPoint(r[0], r[1]) as number[];
+          const [x2, y2] = vp.convertToViewportPoint(r[2], r[3]) as number[];
+          return [x1, y1, x2, y2];
+        });
       const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.92));
       c.width = c.height = 0;
       if (!blob) throw new Error(`Page ${i} could not be prepared`);
@@ -163,9 +173,9 @@ async function showProperties(d: ReaderDoc) {
 
 export function registerReaderCommands(): () => void {
   const cmds: Command[] = [
-    cmd('reader.zoomIn', 'Zoom in', ZoomIn, (_d, v) => patch({ zoom: stepZoom(v.zoom, 1), fit: null }), { shortcut: 'Ctrl+=', altShortcuts: ['Ctrl+Shift+=', 'Ctrl++'] }),
-    cmd('reader.zoomOut', 'Zoom out', ZoomOut, (_d, v) => patch({ zoom: stepZoom(v.zoom, -1), fit: null }), { shortcut: 'Ctrl+-' }),
-    cmd('reader.actualSize', 'Actual size', Scan, () => patch({ zoom: 1, fit: null }), { shortcut: 'Ctrl+0', description: 'Show the page at 100%' }),
+    cmd('reader.zoomIn', 'Zoom in', ZoomIn, () => zoomStep(1), { shortcut: 'Ctrl+=', altShortcuts: ['Ctrl+Shift+=', 'Ctrl++'] }),
+    cmd('reader.zoomOut', 'Zoom out', ZoomOut, () => zoomStep(-1), { shortcut: 'Ctrl+-' }),
+    cmd('reader.actualSize', 'Actual size', Scan, () => zoomReset(), { shortcut: 'Ctrl+0', description: 'Show the page at 100%' }),
     cmd('reader.fitWidth', 'Fit width', MoveHorizontal, () => patch({ fit: 'width' }), { active: () => V()?.fit === 'width', shortcut: 'Ctrl+2' }),
     cmd('reader.fitPage', 'Fit page', RectangleVertical, () => patch({ fit: 'page' }), { active: () => V()?.fit === 'page', shortcut: 'Ctrl+1' }),
     cmd('reader.rotateCw', 'Rotate right', RotateCw, () => rotate(90), { description: 'Rotate the view clockwise (the file is not changed)' }),
@@ -199,6 +209,46 @@ export function registerReaderCommands(): () => void {
         await navigator.clipboard.writeText(t);
       },
       { globalShortcut: false, shortcut: 'Ctrl+C' },
+    ),
+    cmd(
+      'reader.selectTool',
+      'Select text',
+      MousePointer2,
+      () => useAnnotUi.getState().set({ tool: 'select' }),
+      { active: () => useAnnotUi.getState().tool === 'select', description: 'Select and copy text; click a highlight or note to change it' },
+    ),
+    cmd(
+      'reader.highlight',
+      'Highlight',
+      Highlighter,
+      (d) => {
+        // With text selected: highlight it. Otherwise switch the highlighter pen on or off.
+        if (highlightSelection(d.id)) return;
+        const ui = useAnnotUi.getState();
+        ui.set({ tool: ui.tool === 'highlight' ? 'select' : 'highlight' });
+      },
+      { shortcut: 'Ctrl+Shift+H', active: () => useAnnotUi.getState().tool === 'highlight', description: 'Highlight the selected text, or turn on the highlighter and drag across text' },
+    ),
+    cmd(
+      'reader.note',
+      'Sticky note',
+      StickyNote,
+      () => {
+        const ui = useAnnotUi.getState();
+        ui.set({ tool: ui.tool === 'note' ? 'select' : 'note' });
+      },
+      { shortcut: 'Ctrl+Alt+M', active: () => useAnnotUi.getState().tool === 'note', description: 'Click anywhere on a page to add a note' },
+    ),
+    cmd(
+      'reader.clearAnnots',
+      'Remove all',
+      Eraser,
+      async (d) => {
+        const n = annotsOf(d.id).length;
+        if (!(await confirmDialog('Remove all highlights and notes', `Remove all ${n} highlights and notes from this PDF? You can close without saving to keep them.`, 'Remove all', true))) return;
+        updateAnnots(d.id, () => []);
+      },
+      { enabled: () => !!D() && annotsOf(D()!.id).length > 0, description: 'Remove every highlight and note from this PDF' },
     ),
     cmd('reader.print', 'Print…', Printer, (d) => printPdf(d), { description: 'Print the PDF using the system print dialog' }),
     cmd('reader.properties', 'Document properties', Info, (d) => showProperties(d)),

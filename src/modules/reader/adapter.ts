@@ -2,6 +2,8 @@ import type { ModuleAdapter } from '../../services/adapters';
 import { showDialog } from '../../state/ui';
 import { loadPdf } from './pdf';
 import { disposeReaderDoc, getReaderDoc, openReaderDoc } from './session';
+import { annotatedBytes, initAnnots } from './annotActions';
+import { useAnnots } from './annotations';
 
 async function askPassword(retry: boolean): Promise<string | null> {
   const r = await showDialog({
@@ -16,7 +18,7 @@ async function askPassword(retry: boolean): Promise<string | null> {
   return r.button === 'ok' ? (r.input ?? '') : null;
 }
 
-/** PDFs are viewed, not edited: saving writes the original bytes (Save As makes a copy). */
+/** PDFs are viewed and annotated (highlights and notes); saving writes the annotations into the file. */
 export const readerAdapter: ModuleAdapter = {
   kind: 'reader',
   defaultFormat: 'pdf',
@@ -27,17 +29,20 @@ export const readerAdapter: ModuleAdapter = {
     if (format !== 'pdf') throw new Error(`The PDF viewer cannot read .${format} files`);
     const pdf = await loadPdf(data, askPassword);
     await openReaderDoc(id, pdf, data);
+    void initAnnots(id);
   },
   serialize(id) {
     const d = getReaderDoc(id);
     if (!d) throw new Error('PDF is not loaded');
-    return d.bytes;
+    return annotatedBytes(d);
   },
   snapshot(id) {
-    return { format: 'pdf', data: getReaderDoc(id)?.bytes ?? new Uint8Array() };
+    const d = getReaderDoc(id);
+    return { format: 'pdf', data: d?.pending ?? d?.bytes ?? new Uint8Array() };
   },
   dispose(id) {
     disposeReaderDoc(id);
+    useAnnots.getState().drop(id);
   },
   focus() {
     (document.querySelector('.reader-scroll') as HTMLElement | null)?.focus({ preventScroll: true });

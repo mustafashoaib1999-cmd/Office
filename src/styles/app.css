@@ -417,3 +417,36 @@ select.rb-select { margin-right: 4px; }
 .template-thumb.grid-thumb { color: var(--grid); }
 .pdf-paper { display: grid; place-items: center; font-weight: 800; color: var(--reader); font-size: 18px; }
 .kind-reader { color: var(--reader); }
+
+/* Folded ribbon groups (narrow windows) */
+.rb-folded { justify-content: center; padding: 0 3px; }
+.rb-fold-btn { height: 92px; min-width: 60px; }
+.rb-fold-btn .rb-label { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+.rb-fold-panel {
+  position: fixed; z-index: 60; background: var(--ribbon-bg, var(--bg)); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: var(--shadow-lg, var(--shadow)); padding: 6px 4px 0; height: 108px; display: flex;
+}
+.rb-fold-panel .rb-group { border-right: 0; animation: none; }
+
+/* ---------- Responsive chrome: the zoom control and the document always stay visible ---------- */
+.status-left { min-width: 0; overflow: hidden; }
+.status-right { flex-shrink: 0; }
+.titlebar .search-box { flex-shrink: 1; min-width: 34px; }
+@media (max-width: 1100px) {
+  .topbar.titlebar .search-box { width: clamp(150px, 26vw, 300px); }
+  .titlebar .search-box kbd, .titlebar .app-name, .status-recovery { display: none; }
+}
+@media (max-width: 860px) {
+  .status-offline { display: none; }
+  .titlebar .save-state { font-size: 0; gap: 0; }
+  .titlebar .save-state svg { width: 12px; }
+  .topbar.titlebar .search-box { width: 34px; padding: 0; justify-content: center; }
+  .titlebar .search-box span { display: none; }
+}
+@media (max-width: 720px) {
+  .status-left .status-item:nth-child(n + 3) { display: none; }
+  .ribbon-tab { padding-left: 8px; padding-right: 8px; }
+}
+.titlebar .tb-left { overflow: hidden; }
+.titlebar .topbar-title > * { flex-shrink: 0; }
+.titlebar .topbar-title > .doc-title { flex-shrink: 1; min-width: 24px; }

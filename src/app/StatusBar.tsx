@@ -20,12 +20,12 @@ export function StatusBar({ left, right }: { left?: ReactNode; right?: ReactNode
       <div className="status-left">{left}</div>
       <div className="status-right">
         {doc?.lastRecoveryAt && doc.dirty && (
-          <span className="status-item" title="Unsaved work is snapshotted for crash recovery">
+          <span className="status-item status-recovery" title="Unsaved work is snapshotted for crash recovery">
             <ShieldCheck size={12} /> Recovery saved {ago(doc.lastRecoveryAt)}
           </span>
         )}
         {right}
-        <span className="status-item" title="All data stays on this computer">
+        <span className="status-item status-offline" title="All data stays on this computer">
           <HardDrive size={12} /> Offline · Local
         </span>
       </div>

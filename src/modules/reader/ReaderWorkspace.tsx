@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { registerZoom } from '../../services/zoom';
 import { useShallow } from 'zustand/react/shallow';
 import { ChevronDown, ChevronUp, FolderOpen, X } from 'lucide-react';
 import { AppIcon } from '../../components/AppIcon';
@@ -12,6 +13,9 @@ import { relativeTime, greeting } from '../home/Home';
 import { dirname } from '../../core/path';
 import { toast } from '../../state/ui';
 import { readerRibbon } from './ribbon';
+import { HighlightLayer, NoteLayer, SelectionBar } from './ReaderAnnots';
+import { addNote, highlightSelection, toScreen, useAnnotUi } from './annotActions';
+import { annotsOf, useAnnots } from './annotations';
 import { fitZoom, matchPieces, type Match } from './pdf';
 import {
   CSS_PER_PT, getReaderDoc, goToPage, pageAt, pageBox, pageText, pageTops, runFind, stepFind, stepZoom, useReader,
@@ -23,6 +27,9 @@ export function ReaderWorkspace() {
   const tabs = useMemo(() => readerRibbon(), []);
   const d = getReaderDoc(activeId);
   const v = useReader((s) => (activeId ? s.views[activeId] : undefined));
+  // Re-render the ribbon when the annotation tool, colour or count changes.
+  useAnnotUi((s) => `${s.tool}:${s.color}`);
+  useAnnots((s) => (activeId ? s.byDoc[activeId]?.length ?? 0 : 0));
   return (
     <div className="module-shell anim-module">
       <DocTabs kind="reader" />
@@ -47,6 +54,9 @@ export function ReaderWorkspace() {
 function Pages({ d, v }: { d: ReaderDoc; v: ReaderView }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
+  const tool = useAnnotUi((s) => s.tool);
+  const [selBar, setSelBar] = useState<{ x: number; y: number } | null>(null);
+  const closeSelBar = useCallback(() => setSelBar(null), []);
   const [scrollTop, setScrollTop] = useState(0);
   const patch = useReader((s) => s.patch);
 
@@ -116,23 +126,28 @@ function Pages({ d, v }: { d: ReaderDoc; v: ReaderView }) {
   }, [tops, d, zoom, v.rotation, patch]);
   useEffect(onScroll, [onScroll]);
 
-  // Ctrl + mouse wheel zooms around the pointer's page.
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) return;
-      e.preventDefault();
-      const cur = useReader.getState().views[d.id];
-      if (!cur) return;
-      patch(d.id, { zoom: stepZoom(cur.zoom, e.deltaY < 0 ? 1 : -1), fit: null });
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, [d.id, patch]);
+  // Ctrl+wheel, pinch and Ctrl +/-/0 go through the shared zoom controller (services/zoom).
+  useEffect(
+    () =>
+      registerZoom('reader', {
+        get: () => (useReader.getState().views[d.id]?.zoom ?? 1) * 100,
+        set: (z) => patch(d.id, { zoom: z / 100, fit: null }),
+        reset: () => patch(d.id, { zoom: 1, fit: null }),
+        step: (z, dir) => stepZoom(z / 100, dir) * 100,
+        min: 25,
+        max: 500,
+        scroller: () => scroller.current,
+        animate: false,
+      }),
+    [d.id, patch],
+  );
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape' && useAnnotUi.getState().tool !== 'select') {
+      useAnnotUi.getState().set({ tool: 'select' });
+      return;
+    }
     const el = scroller.current!;
     if (e.key === 'Home') {
       e.preventDefault();
@@ -170,6 +185,7 @@ function Pages({ d, v }: { d: ReaderDoc; v: ReaderView }) {
         query={v.find.open ? v.find.query : ''}
         matches={v.find.open ? v.find.matches : EMPTY}
         current={current && current.page === i ? current : undefined}
+        rev={v.rev}
       />,
     );
   }
@@ -183,10 +199,61 @@ function Pages({ d, v }: { d: ReaderDoc; v: ReaderView }) {
       aria-label={`${d.title ?? 'PDF'}, ${d.sizes.length} ${d.sizes.length === 1 ? 'page' : 'pages'}`}
       onScroll={onScroll}
       onKeyDown={onKey}
+      data-tool={tool}
+      onMouseDown={(e) => {
+        // The selection bar is a portal, but React still bubbles its events through here.
+        if ((e.target as HTMLElement).closest('.annot-selbar')) return;
+        setSelBar(null);
+        if (!(e.target as HTMLElement).closest('.annot-pop, .annot-note')) {
+          const ui = useAnnotUi.getState();
+          if (ui.open) ui.set({ open: null });
+        }
+      }}
+      onMouseUp={(e) => {
+        if ((e.target as HTMLElement).closest('.annot-selbar, .annot-pop')) return;
+        // Let the browser finish the selection first.
+        setTimeout(() => {
+          const sel = window.getSelection();
+          if (!sel || sel.isCollapsed || !scroller.current?.contains(sel.anchorNode)) return;
+          if (useAnnotUi.getState().tool === 'highlight') {
+            highlightSelection(d.id);
+            return;
+          }
+          const rects = sel.getRangeAt(0).getClientRects();
+          const r = rects[rects.length - 1] ?? sel.getRangeAt(0).getBoundingClientRect();
+          const first = rects[0] ?? r;
+          if (r) setSelBar({ x: (first.left + r.right) / 2, y: Math.min(first.top, r.top) });
+        }, 0);
+      }}
+      onClick={(e) => {
+        const pageEl = (e.target as HTMLElement).closest<HTMLElement>('.pdf-page');
+        if (!pageEl || (e.target as HTMLElement).closest('.annot-pop, .annot-note, .annot-selbar')) return;
+        const b = pageEl.getBoundingClientRect();
+        const x = e.clientX - b.left;
+        const y = e.clientY - b.top;
+        const page = Number(pageEl.dataset.page) - 1;
+        if (useAnnotUi.getState().tool === 'note') {
+          addNote(d.id, page, x, y);
+          return;
+        }
+        if (!window.getSelection()?.isCollapsed) return;
+        // Clicking a highlight selects it (colour, comment, delete).
+        const hit = annotsOf(d.id).find(
+          (a) =>
+            a.page === page &&
+            a.kind === 'highlight' &&
+            a.rects?.some((r) => {
+              const s = toScreen(d, page, r, zoom, v.rotation);
+              return !!s && x >= s[0] && x <= s[0] + s[2] && y >= s[1] - 1 && y <= s[1] + s[3] + 1;
+            }),
+        );
+        if (hit) useAnnotUi.getState().set({ open: { doc: d.id, id: hit.id } });
+      }}
     >
       <div className="reader-spacer" style={{ height: total, width: spacerW }}>
         {pages}
       </div>
+      {selBar && tool === 'select' && <SelectionBar docId={d.id} at={selBar} onClose={closeSelBar} />}
     </div>
   );
 }
@@ -210,9 +277,11 @@ interface PageProps {
   query: string;
   matches: Match[];
   current?: Match;
+  /** Display revision: bumped when the PDF shown is replaced. */
+  rev: number;
 }
 
-const PdfPage = memo(function PdfPage({ d, index, zoom, rotation, top, left, w, h, query, matches, current }: PageProps) {
+const PdfPage = memo(function PdfPage({ d, index, zoom, rotation, top, left, w, h, query, matches, current, rev }: PageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   /** One span per text item, as pdf.js created them (empty items have spans that are not in the page). */
@@ -272,7 +341,7 @@ const PdfPage = memo(function PdfPage({ d, index, zoom, rotation, top, left, w, 
       textLayer?.cancel();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d, index, zoom, rotation]);
+  }, [d, index, zoom, rotation, rev]);
 
   // Search highlights: wrap the matched part of each text span.
   useEffect(() => {
@@ -321,7 +390,9 @@ const PdfPage = memo(function PdfPage({ d, index, zoom, rotation, top, left, w, 
       <canvas ref={canvasRef} className={rendered ? 'ready' : ''} style={{ width: w, height: h }} />
       {!rendered && !failed && <div className="pdf-page-loading">{index + 1}</div>}
       {failed && <div className="pdf-page-loading">Page {index + 1} could not be displayed</div>}
+      <HighlightLayer d={d} index={index} zoom={zoom} rotation={rotation} />
       <div ref={textRef} className="textLayer" style={{ '--total-scale-factor': zoom * CSS_PER_PT } as React.CSSProperties} />
+      <NoteLayer d={d} index={index} zoom={zoom} rotation={rotation} />
     </div>
   );
 });
@@ -489,9 +560,11 @@ function ReaderStatus({ d, v }: { d: ReaderDoc; v: ReaderView }) {
   const patch = useReader((s) => s.patch);
   const pct = Math.round(v.zoom * 100);
   const n = d.sizes.length;
+  const notes = useAnnots((s) => s.byDoc[d.id]?.length ?? 0);
   return (
     <StatusBar
       left={
+        <>
         <span className="status-item reader-pageno">
           Page
           <input
@@ -519,6 +592,12 @@ function ReaderStatus({ d, v }: { d: ReaderDoc; v: ReaderView }) {
           />
           of {n}
         </span>
+        {notes > 0 && (
+          <span className="status-item" title="Highlights and notes in this PDF">
+            {notes} {notes === 1 ? 'annotation' : 'annotations'}
+          </span>
+        )}
+        </>
       }
       right={
         <span className="status-zoom">

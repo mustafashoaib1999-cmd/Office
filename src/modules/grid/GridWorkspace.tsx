@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { zoomStep, zoomTo } from '../../services/zoom';
 import { useShallow } from 'zustand/react/shallow';
 import { FolderOpen, Plus, ChevronDown, ChevronUp, ChevronRight, X, ChevronLeft } from 'lucide-react';
 import { AppIcon } from '../../components/AppIcon';
@@ -389,15 +390,15 @@ function GridStatus({ s }: { s: GridSession }) {
             </span>
           )}
           <span className="status-zoom">
-            <button className="icon-btn" aria-label="Zoom out" onClick={() => useGridView.getState().zoomBy(-10)}>
+            <button className="icon-btn" aria-label="Zoom out" onClick={() => zoomStep(-1)}>
               −
             </button>
-            <input type="range" min={10} max={400} step={10} value={zoom} aria-label="Zoom" onChange={(e) => useGridView.getState().set({ zoom: Number(e.target.value) })} />
-            <button className="icon-btn" aria-label="Zoom in" onClick={() => useGridView.getState().zoomBy(10)}>
+            <input type="range" min={10} max={400} step={10} value={Math.round(zoom)} aria-label="Zoom" onChange={(e) => useGridView.getState().set({ zoom: Number(e.target.value) })} />
+            <button className="icon-btn" aria-label="Zoom in" onClick={() => zoomStep(1)}>
               +
             </button>
-            <button className="zoom-label status-btn" title="Zoom to 100%" onClick={() => useGridView.getState().set({ zoom: 100 })}>
-              {zoom}%
+            <button className="zoom-label status-btn" title="Zoom to 100% (Ctrl+0)" onClick={() => zoomTo(100)}>
+              {Math.round(zoom)}%
             </button>
           </span>
         </>

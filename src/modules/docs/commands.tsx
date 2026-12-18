@@ -1,6 +1,7 @@
 import {
   Bold, Italic, Underline, Strikethrough, Subscript, Superscript, Eraser, Baseline, Highlighter, AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, IndentDecrease, IndentIncrease, Undo2, Redo2, Scissors, Copy, ClipboardPaste, TextSelect, Link, Minus, CalendarClock, Quote, Table, Image, Sigma, FileX2, Ruler, SpellCheck, ZoomIn, ZoomOut, Scan, BookOpen, Type, CaseSensitive, Droplets, Code,
 } from 'lucide-react';
+import { zoomStep, zoomReset } from '../../services/zoom';
 import type { Editor } from '@tiptap/core';
 import { registerCommands, type Command } from '../../services/commands';
 import { moreDocsCommands } from './moreCommands';
@@ -154,8 +155,8 @@ export function registerDocsCommands(): () => void {
     cmd('docs.italic', 'Italic', Italic, () => chain().toggleItalic().run(), { shortcut: 'Ctrl+I', active: () => !!ed()?.isActive('italic') }),
     cmd('docs.underline', 'Underline', Underline, () => chain().toggleUnderline().run(), { shortcut: 'Ctrl+U', active: () => !!ed()?.isActive('underline') }),
     cmd('docs.strike', 'Strikethrough', Strikethrough, () => chain().toggleStrike().run(), { active: () => !!ed()?.isActive('strike') }),
-    cmd('docs.subscript', 'Subscript', Subscript, () => chain().unsetSuperscript().toggleSubscript().run(), { shortcut: 'Ctrl+=', active: () => !!ed()?.isActive('subscript') }),
-    cmd('docs.superscript', 'Superscript', Superscript, () => chain().unsetSubscript().toggleSuperscript().run(), { shortcut: 'Ctrl+Shift+=', active: () => !!ed()?.isActive('superscript') }),
+    cmd('docs.subscript', 'Subscript', Subscript, () => chain().unsetSuperscript().toggleSubscript().run(), { shortcut: 'Ctrl+Alt+,', active: () => !!ed()?.isActive('subscript') }),
+    cmd('docs.superscript', 'Superscript', Superscript, () => chain().unsetSubscript().toggleSuperscript().run(), { shortcut: 'Ctrl+Alt+.', active: () => !!ed()?.isActive('superscript') }),
     cmd('docs.clearFormatting', 'Clear formatting', Eraser, () => chain().unsetAllMarks().clearNodes().run(), { shortcut: 'Ctrl+Space', description: 'Remove all formatting from the selection.' }),
     cmd('docs.growFont', 'Increase font size', Type, (e) => bumpFontSize(e, 1), { shortcut: 'Ctrl+]' }),
     cmd('docs.shrinkFont', 'Decrease font size', Type, (e) => bumpFontSize(e, -1), { shortcut: 'Ctrl+[' }),
@@ -228,9 +229,9 @@ export function registerDocsCommands(): () => void {
       },
       { enabled: () => !!ed(), active: () => view().spellcheck, description: 'Underline misspellings using the system spell checker. A built-in Hunspell checker arrives in Phase 2.' },
     ),
-    cmd('docs.zoomIn', 'Zoom in', ZoomIn, () => view().zoomBy(10), { shortcut: 'Ctrl+Plus', globalShortcut: true, enabled: () => !!ed() }),
-    cmd('docs.zoomOut', 'Zoom out', ZoomOut, () => view().zoomBy(-10), { shortcut: 'Ctrl+Minus', globalShortcut: true, enabled: () => !!ed() }),
-    cmd('docs.zoom100', '100%', Scan, () => view().set({ zoom: 100 }), { shortcut: 'Ctrl+0', globalShortcut: true, enabled: () => !!ed() }),
+    cmd('docs.zoomIn', 'Zoom in', ZoomIn, () => zoomStep(1), { shortcut: 'Ctrl+Plus', globalShortcut: true, enabled: () => !!ed() }),
+    cmd('docs.zoomOut', 'Zoom out', ZoomOut, () => zoomStep(-1), { shortcut: 'Ctrl+Minus', globalShortcut: true, enabled: () => !!ed() }),
+    cmd('docs.zoom100', '100%', Scan, () => zoomReset(), { shortcut: 'Ctrl+0', globalShortcut: true, enabled: () => !!ed() }),
     cmd(
       'docs.readMode',
       'Read mode',

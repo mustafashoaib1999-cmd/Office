@@ -7,6 +7,7 @@ import { registerReaderCommands } from './modules/reader/commands';
 import { registerGlobalCommands } from './app/globalCommands';
 import { registerDocsCommands } from './modules/docs/commands';
 import { handleGlobalKey } from './services/commands';
+import { installZoomInput } from './services/zoom';
 import { closeAll, openHandedFiles, refreshRecents, refreshRecovery, startAutosave } from './services/documents';
 import { useSettings } from './state/settings';
 import { useWorkspace, activeDoc } from './state/workspace';
@@ -28,6 +29,7 @@ export async function bootstrap(): Promise<void> {
   registerGridCommands();
   registerReaderCommands();
 
+  installZoomInput();
   window.addEventListener('keydown', (e) => {
     // Dialogs and the command palette own the keyboard while open.
     const ui = useUi.getState();

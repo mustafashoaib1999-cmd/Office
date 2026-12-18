@@ -122,7 +122,7 @@ Known limits found in QA (not fixed):
 * UI smoke test: the Grid fill-handle step fails now and then; it was not reproduced by hand.
 
 ## Tests (current)
-* TypeScript: 103 tests (`npm test`): core, documents lifecycle, DOCX round-trips, paragraph logic, Grid engine/format/files/filter/find/layout/print/extra functions, PDF search.
+* TypeScript: 108 tests (`npm test`): core, documents lifecycle, DOCX round-trips, paragraph logic, Grid engine/format/files/filter/find/layout/print/extra functions, PDF search.
 * Rust: 16 tests (`npm run test:rust`).
 * UI smoke (`npm run build && npm run test:e2e`): steps covering Docs, Grid and PDF (typing, formulas, pointing, fill handle, copy/paste, filter, sort, sheets, save XLSX and reopen). It passed 6 of 7 runs on the final build; the one failure was not reproduced.
 
@@ -134,6 +134,15 @@ Known limits found in QA (not fixed):
 ## Windows signing / Smart App Control
 * The NSIS/MSI installers are unsigned, so Smart App Control blocks them.
 * CI also builds Microsoft Store packages (`packaging/msix/`). Publishing through the Store gets them signed by Microsoft for free: steps in `docs/STORE.md`. Needs the owner's Partner Center account; not done yet.
+
+## Zoom, window size and PDF notes (Dec 2026)
+* Zoom works the same in Docs, Sheets and PDF: Ctrl + plus/minus/0, Ctrl + mouse wheel, and trackpad pinch (also WebKitGTK gesture events on Linux). Zoom keeps the point under the pointer in place and animates.
+* Docs fits the page to the window width on its own until you zoom by hand; Ctrl+0 goes back to fit.
+* Shortcuts that clashed with zoom moved: Docs subscript/superscript are now Ctrl+Alt+, and Ctrl+Alt+. ; Sheets insert/delete rows are Ctrl+Alt+Plus and Ctrl+Alt+-.
+* The window maximizes on first start when its default size doesn't fit the screen (for example 1366x768 laptops). Minimum size is 640x460.
+* Ribbon groups fold into drop-down buttons from the right when the window is narrow; the title bar and status bar hide less important items.
+* Windows installer (NSIS) gives .docx, .xlsx, .csv and .pdf files their own icons. Not tested on Windows yet; the MSI installer does not set these icons.
+* PDF: highlight text in six colours, add sticky notes, add comments to highlights, change colour or delete. Saving writes standard PDF annotations (they show in other PDF readers) and keeps the original file's other content. Password-protected PDFs can be viewed but not annotated. E2E test: `e2e/qa-annot.mjs`.
 
 ## Not done
 * Store submission (owner's account needed, see above).

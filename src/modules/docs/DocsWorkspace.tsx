@@ -10,7 +10,8 @@ import { useWorkspace } from '../../state/workspace';
 import { useTick } from '../../state/tick';
 import { getEditor } from './registry';
 import { docsRibbon } from './ribbon';
-import { useDocsView } from './viewState';
+import { useDocsView, shownZoom } from './viewState';
+import { registerZoom, zoomStep, zoomReset } from '../../services/zoom';
 import { wordStats } from './commands';
 import { runCommand } from '../../services/commands';
 import { newDocument, openPath, openWithDialog } from '../../services/documents';
@@ -46,9 +47,34 @@ export function DocsWorkspace() {
 
 function DocCanvas({ id }: { id: string }) {
   const editor = getEditor(id);
-  const zoom = useDocsView((s) => s.zoom);
+  const zoom = useDocsView(shownZoom);
   const page = usePageSetup((s) => s.pages[id] ?? DEFAULT_PAGE);
   const ref = useRef<HTMLDivElement>(null);
+  // Fit the page to narrow windows, and let the shared zoom controller drive this view.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const pageW = twipsToPx(page.width);
+    const ro = new ResizeObserver(() => {
+      const avail = el.clientWidth - 48; // canvas side padding
+      const fit = Math.max(10, Math.floor((avail / pageW) * 100));
+      if (fit !== useDocsView.getState().fitWidth) useDocsView.getState().set({ fitWidth: fit });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [page.width, editor]);
+  useEffect(
+    () =>
+      registerZoom('docs', {
+        get: () => shownZoom(useDocsView.getState()),
+        set: (z) => useDocsView.getState().zoomTo(z),
+        reset: () => useDocsView.getState().set({ zoom: 100, autoFit: true }),
+        min: 10,
+        max: 500,
+        scroller: () => ref.current,
+      }),
+    [],
+  );
   const showRuler = useDocsView((s) => s.ruler && !s.readMode);
   const readMode = useDocsView((s) => s.readMode);
   useEffect(() => {
@@ -75,12 +101,6 @@ function DocCanvas({ id }: { id: string }) {
     <div
       className="canvas"
       ref={ref}
-      onWheel={(e) => {
-        if (e.ctrlKey) {
-          e.preventDefault();
-          useDocsView.getState().zoomBy(e.deltaY < 0 ? 10 : -10);
-        }
-      }}
     >
       {showRuler && <Ruler page={page} zoom={zoom} />}
       <div
@@ -113,7 +133,7 @@ function pageInfo(id: string, editor: ReturnType<typeof getEditor>) {
   const el = editor?.view.dom.closest('.page') as HTMLElement | null;
   if (!editor || !el) return { page: 1, pages: 1 };
   const pagePx = twipsToPx(page.height);
-  const zoom = useDocsView.getState().zoom / 100;
+  const zoom = shownZoom(useDocsView.getState()) / 100;
   const rect = el.getBoundingClientRect();
   const total = rect.height / zoom;
   let breaks = 0;
@@ -134,7 +154,7 @@ function pageInfo(id: string, editor: ReturnType<typeof getEditor>) {
 
 function DocsStatus({ id }: { id: string }) {
   useTick((s) => s.n);
-  const zoom = useDocsView((s) => s.zoom);
+  const zoom = Math.round(useDocsView(shownZoom));
   const readMode = useDocsView((s) => s.readMode);
   const editor = getEditor(id);
   const stats = editor ? wordStats(editor) : null;
@@ -166,22 +186,22 @@ function DocsStatus({ id }: { id: string }) {
             </button>
           </span>
           <span className="status-zoom">
-            <button className="icon-btn" aria-label="Zoom out" onClick={() => useDocsView.getState().zoomBy(-10)}>
+            <button className="icon-btn" aria-label="Zoom out" onClick={() => zoomStep(-1)}>
               −
             </button>
             <input
               type="range"
-              min={30}
-              max={300}
+              min={10}
+              max={500}
               step={10}
               value={zoom}
               aria-label="Zoom"
-              onChange={(e) => useDocsView.getState().set({ zoom: Number(e.target.value) })}
+              onChange={(e) => useDocsView.getState().zoomTo(Number(e.target.value))}
             />
-            <button className="icon-btn" aria-label="Zoom in" onClick={() => useDocsView.getState().zoomBy(10)}>
+            <button className="icon-btn" aria-label="Zoom in" onClick={() => zoomStep(1)}>
               +
             </button>
-            <button className="zoom-label status-btn" title="Zoom to 100%" onClick={() => useDocsView.getState().set({ zoom: 100 })}>
+            <button className="zoom-label status-btn" title="Zoom to 100% (Ctrl+0)" onClick={() => zoomReset()}>
               {zoom}%
             </button>
           </span>
