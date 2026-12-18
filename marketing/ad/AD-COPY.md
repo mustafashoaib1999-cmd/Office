@@ -2,6 +2,7 @@
 
 | File | What it is |
 |---|---|
+| `qalam-office-ad-voice.mp4` | **With an Urdu voice**, about 71 seconds. The voice is a computer voice (espeak-ng), so it sounds robotic; for a natural voice, record your own or use ElevenLabs (see below). Remake it with `python3 voice/make-voice.py`. |
 | `qalam-office-ad.mp4` | 56-second video, 1080×1350 (4:5: Facebook/Instagram feed, Reels and groups). No voice or music; all text is on screen, because most people watch with the sound off. |
 | `thumbnail.png`, `thumbnail-end.png` | Cover images |
 | `video.html`, `render.mjs` | The video's source. Change the text in `video.html`, then run `node render.mjs` to make a new MP4 |

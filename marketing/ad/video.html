@@ -74,8 +74,8 @@
   .endline .flag { width: 150px; height: 100px; }
   .red2 { color: #d62f35; }
   .cmp { margin-top: 30px; width: 1010px; display: flex; flex-direction: column; gap: 14px; }
-  .cmp-row { display: grid; grid-template-columns: 150px 1fr 1.15fr; gap: 10px; align-items: stretch; }
-  .cmp-row > span { display: flex; align-items: center; gap: 12px; border-radius: 20px; padding: 6px 16px; font-size: 38px; line-height: 2.1; }
+  .cmp-row { display: grid; grid-template-columns: 215px 1fr 1.1fr; gap: 10px; align-items: stretch; }
+  .cmp-row > span { display: flex; align-items: center; gap: 12px; border-radius: 20px; padding: 6px 14px; font-size: 35px; line-height: 2.1; }
   .cmp-row .lab { background: #10231a; color: #fff; justify-content: center; font-weight: 700; }
   .cmp-row .q { background: #0b6b3a; color: #fff; box-shadow: 0 6px 18px #0b6b3a40; }
   .cmp-row .m { background: #fff; color: #7a1d21; border: 2px solid #f1c9cb; }
@@ -85,6 +85,24 @@
   .cmp-row.head > span { justify-content: center; font-size: 42px; font-weight: 700; background: none; box-shadow: none; border: 0; }
   .cmp-row.head .q { color: #0b6b3a; }
   .cmp-row.head .m { color: #d62f35; }
+  .bigicon { flex: none; width: 190px; height: 190px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 18px; background: radial-gradient(circle, #ff5a5f55, #ff5a5f10 70%); color: #ff6b70; }
+  .bigicon svg { width: 120px; height: 120px; filter: drop-shadow(0 6px 18px #000a); }
+  .bigicon.good { background: radial-gradient(circle, #3ddc8455, #3ddc8410 70%); color: #3ddc84; }
+  .floater { position: absolute; width: 120px; height: 120px; color: #fff; opacity: 0; }
+  .floater svg { width: 100%; height: 100%; }
+  .ic svg { width: 36px; height: 36px; }
+  .lab { gap: 8px !important; }
+  .lab svg { width: 34px; height: 34px; flex: none; opacity: .85; }
+  .cta { position: relative; }
+  .tap { position: absolute; left: -30px; bottom: -70px; width: 96px; height: 96px; color: #fff; filter: drop-shadow(0 6px 10px #0008); z-index: 2; }
+  .tap svg { width: 100%; height: 100%; fill: #10231a; }
+  .ripple { position: absolute; left: -10px; bottom: -10px; width: 90px; height: 90px; border-radius: 50%; border: 6px solid #fff; opacity: 0; }
+  .share-row { display: flex; gap: 26px; align-items: center; margin-bottom: 20px; }
+  .share-row .share { margin-bottom: 0; }
+  .usersic { width: 150px; height: 150px; border-radius: 50%; background: #ffffff26; padding: 28px; color: #fff; }
+  .usersic svg { width: 100%; height: 100%; }
+  .endapps { display: flex; gap: 30px; margin-top: 30px; }
+  .endapps img { width: 110px; height: 110px; filter: drop-shadow(0 8px 14px #0005); }
   .cta { margin-top: 30px; background: #fff; color: #0b6b3a; border-radius: 999px; padding: 6px 80px; font-size: 62px; line-height: 2.0; font-weight: 700; box-shadow: 0 18px 46px #0006; }
   .foot { position: absolute; bottom: 46px; left: 0; right: 0; text-align: center; font-size: 34px; line-height: 2.0; color: #ffffffcc; }
   .particles { position: absolute; inset: 0; pointer-events: none; }
@@ -101,6 +119,15 @@
   <div class="bg bg-light" data-bg="34.8 45.2"></div>
   <div class="particles" id="particles"></div>
 
+  <div class="floater" data-icon="bug" style="left:50px;top:230px" data-in="0.4" data-out="20.8" data-fx="fade" data-bob="1" data-fade=".16"></div>
+  <div class="floater" data-icon="skull" style="right:60px;top:170px" data-in="0.8" data-out="20.8" data-fx="fade" data-bob="1" data-fade=".14"></div>
+  <div class="floater" data-icon="key-round" style="left:70px;bottom:170px" data-in="1.2" data-out="20.8" data-fx="fade" data-bob="1" data-fade=".14"></div>
+  <div class="floater" data-icon="triangle-exclamation-point" style="right:70px;bottom:210px" data-in="1.6" data-out="20.8" data-fx="fade" data-bob="1" data-fade=".16"></div>
+  <div class="floater" data-icon="badge-check" style="left:50px;top:200px" data-in="26" data-out="30" data-fx="fade" data-bob="1" data-fade=".18"></div>
+  <div class="floater" data-icon="wifi-off" style="right:60px;top:260px" data-in="26.3" data-out="30" data-fx="fade" data-bob="1" data-fade=".16"></div>
+  <div class="floater" data-icon="circle-dollar-sign" style="left:80px;bottom:200px" data-in="26.6" data-out="30" data-fx="fade" data-bob="1" data-fade=".16"></div>
+  <div class="floater" data-icon="monitor-check" style="right:80px;bottom:240px" data-in="26.9" data-out="30" data-fx="fade" data-bob="1" data-fade=".16"></div>
+
   <!-- 1. Hook 0–3.6 -->
   <div class="scene">
     <div class="stop" data-in="0" data-out="3.6" data-fx="pop" data-shake="1">رُکیں! ✋</div>
@@ -112,6 +139,7 @@
 
   <!-- 2. Promise 3.6–7 -->
   <div class="scene">
+    <div class="bigicon" style="width:150px;height:150px" data-icon="banknote" data-in="3.65" data-out="7" data-fx="pop" data-bob="1"></div>
     <div class="h2 muted" data-in="3.7" data-out="7" data-fx="up">پیسے بچانے کے چکر میں</div>
     <div class="h1" style="font-size:76px" data-in="4.0" data-out="7" data-fx="up">کریک مائیکروسافٹ آفس کے</div>
     <div class="big3" data-in="4.4" data-out="7" data-fx="pop" data-shake="1">3</div>
@@ -121,6 +149,7 @@
 
   <div class="scene">
     <div class="chips" data-in="7.0" data-out="11.6" data-fx="fade"><i class="on"></i><i class=""></i><i class=""></i></div>
+    <div class="bigicon" data-icon="bug" data-in="7.05" data-out="11.6" data-fx="pop" data-bob="1"></div>
     <div class="num" data-in="7.1" data-out="11.6" data-fx="pop" data-shake="1">خطرہ نمبر <b>1</b></div>
     <div class="h1" data-in="7.5" data-out="11.6" data-fx="up">کریک فائل کے ساتھ<br>وائرس بھی آ سکتا ہے</div>
     <div class="sub" data-in="8.3" data-out="11.6" data-fx="up">اگر انسٹال کرنے سے پہلے <span class="yellow">اینٹی وائرس بند</span> کرنے کو کہا جائے،<br>تو یہ خطرے کی گھنٹی ہے</div>
@@ -128,6 +157,7 @@
 
   <div class="scene">
     <div class="chips" data-in="11.6" data-out="16.2" data-fx="fade"><i class="on"></i><i class="on"></i><i class=""></i></div>
+    <div class="bigicon" data-icon="lock-open" data-in="11.65" data-out="16.2" data-fx="pop" data-bob="1"></div>
     <div class="num" data-in="11.7" data-out="16.2" data-fx="pop" data-shake="1">خطرہ نمبر <b>2</b></div>
     <div class="h1" data-in="12.1" data-out="16.2" data-fx="up">آپ کے پاس ورڈ<br>چوری ہو سکتے ہیں</div>
     <div class="sub" data-in="12.9" data-out="16.2" data-fx="up">براؤزر میں محفوظ پاس ورڈ، فیس بک، ای میل<br>اور <span class="yellow">بینک ایپس</span> سب نشانے پر</div>
@@ -135,6 +165,7 @@
 
   <div class="scene">
     <div class="chips" data-in="16.2" data-out="20.8" data-fx="fade"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <div class="bigicon" data-icon="shield-off" data-in="16.25" data-out="20.8" data-fx="pop" data-bob="1"></div>
     <div class="num" data-in="16.3" data-out="20.8" data-fx="pop" data-shake="1">خطرہ نمبر <b>3</b></div>
     <div class="h1" data-in="16.7" data-out="20.8" data-fx="up">اپ ڈیٹ بند، یعنی<br>حفاظت بند</div>
     <div class="sub" data-in="17.5" data-out="20.8" data-fx="up">کریک سافٹ ویئر کو سیکیورٹی اپ ڈیٹس نہیں ملتیں،<br>اس کی <span class="yellow">کمزوریاں کھلی</span> رہتی ہیں</div>
@@ -144,9 +175,9 @@
   <div class="scene">
     <div class="h1 green" data-in="20.9" data-out="25.8" data-fx="pop">ابھی کیا کریں؟</div>
     <div class="list">
-      <div class="item" data-in="21.4" data-out="25.8" data-fx="right"><span class="ic ok">1</span>ونڈوز سیکیورٹی سے فُل اسکین چلائیں</div>
-      <div class="item" data-in="22.0" data-out="25.8" data-fx="right"><span class="ic ok">2</span>اہم پاس ورڈ بدلیں اور ٹو اسٹیپ ویریفکیشن آن کریں</div>
-      <div class="item" data-in="22.6" data-out="25.8" data-fx="right"><span class="ic ok">3</span>کریک کی جگہ اصلی سافٹ ویئر استعمال کریں</div>
+      <div class="item" data-in="21.4" data-out="25.8" data-fx="right"><span class="ic ok" data-icon="scan-search"></span>ونڈوز سیکیورٹی سے فُل اسکین چلائیں</div>
+      <div class="item" data-in="22.0" data-out="25.8" data-fx="right"><span class="ic ok" data-icon="key-round"></span>اہم پاس ورڈ بدلیں اور ٹو اسٹیپ ویریفکیشن آن کریں</div>
+      <div class="item" data-in="22.6" data-out="25.8" data-fx="right"><span class="ic ok" data-icon="badge-check"></span>کریک کی جگہ اصلی سافٹ ویئر استعمال کریں</div>
     </div>
   </div>
 
@@ -175,22 +206,22 @@
     <div class="h2 dkgreen" data-in="35.1" data-out="45" data-fx="up">قلم آفس <span class="ink">بمقابلہ</span> <span class="red2">مائیکروسافٹ آفس</span></div>
     <div class="cmp">
       <div class="cmp-row head" data-in="35.5" data-out="45" data-fx="fade"><span></span><span class="q">قلم آفس</span><span class="m">مائیکروسافٹ آفس</span></div>
-      <div class="cmp-row" data-in="35.9" data-out="45" data-fx="right"><span class="lab">قیمت</span><span class="q"><i>✓</i>ایک بار ادائیگی</span><span class="m"><i>✕</i>ہر سال فیس</span></div>
-      <div class="cmp-row" data-in="36.7" data-out="45" data-fx="right"><span class="lab">اکاؤنٹ</span><span class="q"><i>✓</i>کوئی اکاؤنٹ نہیں</span><span class="m"><i>✕</i>اکاؤنٹ ضروری</span></div>
-      <div class="cmp-row" data-in="37.5" data-out="45" data-fx="right"><span class="lab">لینکس</span><span class="q"><i>✓</i>چلتا ہے</span><span class="m"><i>✕</i>ڈیسک ٹاپ ورژن نہیں</span></div>
-      <div class="cmp-row" data-in="38.3" data-out="45" data-fx="right"><span class="lab">سائز</span><span class="q"><i>✓</i>صرف 4 ایم بی</span><span class="m"><i>✕</i>کئی جی بی</span></div>
-      <div class="cmp-row" data-in="39.1" data-out="45" data-fx="right"><span class="lab">پرائیویسی</span><span class="q"><i>✓</i>کچھ نہیں بھیجتا</span><span class="m"><i>✕</i>ڈائیگنوسٹک ڈیٹا بھیجتا ہے</span></div>
-      <div class="cmp-row" data-in="39.9" data-out="45" data-fx="right"><span class="lab">کوڈ</span><span class="q"><i>✓</i>کھلا اور پبلک</span><span class="m"><i>✕</i>بند</span></div>
+      <div class="cmp-row" data-in="35.9" data-out="45" data-fx="right"><span class="lab"><span data-icon="banknote" style="display:contents"></span>قیمت</span><span class="q"><i>✓</i>ایک بار ادائیگی</span><span class="m"><i>✕</i>ہر سال فیس</span></div>
+      <div class="cmp-row" data-in="36.7" data-out="45" data-fx="right"><span class="lab"><span data-icon="user-x" style="display:contents"></span>اکاؤنٹ</span><span class="q"><i>✓</i>کوئی اکاؤنٹ نہیں</span><span class="m"><i>✕</i>اکاؤنٹ ضروری</span></div>
+      <div class="cmp-row" data-in="37.5" data-out="45" data-fx="right"><span class="lab"><span data-icon="laptop" style="display:contents"></span>لینکس</span><span class="q"><i>✓</i>چلتا ہے</span><span class="m"><i>✕</i>ڈیسک ٹاپ ورژن نہیں</span></div>
+      <div class="cmp-row" data-in="38.3" data-out="45" data-fx="right"><span class="lab"><span data-icon="hard-drive-download" style="display:contents"></span>سائز</span><span class="q"><i>✓</i>صرف 4 ایم بی</span><span class="m"><i>✕</i>کئی جی بی</span></div>
+      <div class="cmp-row" data-in="39.1" data-out="45" data-fx="right"><span class="lab"><span data-icon="eye-off" style="display:contents"></span>پرائیویسی</span><span class="q"><i>✓</i>کچھ نہیں بھیجتا</span><span class="m"><i>✕</i>ڈائیگنوسٹک ڈیٹا بھیجتا ہے</span></div>
+      <div class="cmp-row" data-in="39.9" data-out="45" data-fx="right"><span class="lab"><span data-icon="code-xml" style="display:contents"></span>کوڈ</span><span class="q"><i>✓</i>کھلا اور پبلک</span><span class="m"><i>✕</i>بند</span></div>
     </div>
   </div>
 
   <!-- 10. Share + CTA 39.8–46 -->
   <div class="scene">
-    <svg class="share" viewBox="0 0 24 24" data-in="45.3" data-out="51.0" data-fx="pop" data-pulse="1"><path fill="#fff" d="M18 16a3 3 0 0 0-2.2 1l-7-4a3 3 0 0 0 0-2l7-4A3 3 0 1 0 15 5l-7 4a3 3 0 1 0 0 6l7 4a3 3 0 1 0 3-3z"/></svg>
+    <div class="share-row"><svg class="share" viewBox="0 0 24 24" data-in="45.3" data-out="51.0" data-fx="pop" data-pulse="1"><path fill="#fff" d="M18 16a3 3 0 0 0-2.2 1l-7-4a3 3 0 0 0 0-2l7-4A3 3 0 1 0 15 5l-7 4a3 3 0 1 0 0 6l7 4a3 3 0 1 0 3-3z"/></svg><div class="usersic" data-icon="users" data-in="45.5" data-out="51.0" data-fx="pop" data-bob="1"></div></div>
     <div class="h1" data-in="45.6" data-out="51.0" data-fx="up">یہ ویڈیو اپنے گروپس</div>
     <div class="h1" data-in="45.9" data-out="51.0" data-fx="up">اور دوستوں کو بھیجیں</div>
     <div class="h2 yellow" data-in="46.4" data-out="51.0" data-fx="up">تاکہ ان کا ڈیٹا بھی محفوظ رہے</div>
-    <div class="cta" data-in="47.4" data-out="51.0" data-fx="pop" data-pulse="1">قلم آفس ڈاؤن لوڈ کریں</div>
+    <div class="cta" data-in="47.4" data-out="51.0" data-fx="pop" data-pulse="1">قلم آفس ڈاؤن لوڈ کریں<i class="ripple" data-tap="47.4"></i><span class="tap" data-icon="mouse-pointer-click" data-tap="47.4"></span></div>
   </div>
   <!-- 11. Brand end card 45.6–50.5 -->
   <div class="bg bg-endcard" data-bg="50.8 99"></div>
@@ -199,11 +230,18 @@
     <div class="brand" style="font-size:150px" data-in="51.5" data-out="99" data-fx="up">قلم آفس</div>
     <div class="endline" data-in="52.1" data-out="99" data-fx="pop"><svg class="flag" viewBox="0 0 150 100"><rect width="150" height="100" fill="#01411c"/><rect width="37.5" height="100" fill="#fff"/><circle cx="93.75" cy="50" r="30" fill="#fff"/><circle cx="101.5" cy="42.5" r="26.5" fill="#01411c"/><polygon fill="#fff" transform="translate(108.5 37.5) rotate(-38) scale(10)" points="0,-1 0.2245,-0.309 0.951,-0.309 0.3633,0.118 0.5878,0.809 0,0.382 -0.5878,0.809 -0.3633,0.118 -0.951,-0.309 -0.2245,-0.309"/></svg>پاکستان کا اپنا آفس</div>
     <div class="brand-en" data-in="52.7" data-out="99" data-fx="fade">QALAM OFFICE</div>
+    <div class="endapps">
+      <img src="../../public/icons/docs.svg" alt="" data-in="53.0" data-out="99" data-fx="pop">
+      <img src="../../public/icons/sheets.svg" alt="" data-in="53.2" data-out="99" data-fx="pop">
+      <img src="../../public/icons/pdf.svg" alt="" data-in="53.4" data-out="99" data-fx="pop">
+    </div>
   </div>
 
   <div class="progress" id="progress"></div>
 </div>
+<script src="icons.js"></script>
 <script>
+  for (const el of document.querySelectorAll("[data-icon]")) el.innerHTML = ICONS[el.dataset.icon] || "";
   const DURATION = 56;
   const clamp = (x) => Math.min(1, Math.max(0, x));
   const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
@@ -241,9 +279,24 @@
         tr += ` translate(${Math.sin(t * 71) * k}px, ${Math.cos(t * 57) * k * 0.6}px) rotate(${Math.sin(t * 43) * k * 0.25}deg)`;
       }
       if (el.dataset.pulse && t > a + 0.6) tr += ` scale(${1 + 0.045 * Math.sin((t - a) * 5.2)})`;
-      el.style.opacity = o;
+      if (el.dataset.bob) { const ph = (+el.dataset.in) * 3.1; tr += ` translateY(${Math.sin(t * 1.8 + ph) * 12}px) rotate(${Math.sin(t * 1.3 + ph) * 4}deg)`; }
+      el.style.opacity = el.dataset.fade ? o * +el.dataset.fade : o;
       el.style.transform = tr;
       if (el.dataset.zoom) el.firstElementChild.style.transform = `scale(${1 + 0.05 * easeOut((t - a) / 4.5)})`;
+    }
+    for (const el of document.querySelectorAll('[data-tap]')) {
+      const a = +el.dataset.tap + 0.7, k = t - a;
+      if (el.classList.contains('tap')) {
+        const move = easeOut(k / 0.7);
+        const cyc = k > 0.7 ? ((k - 0.7) % 1.3) / 1.3 : 0;
+        const press = k > 0.7 && cyc < 0.18 ? 0.82 : 1;
+        el.style.opacity = clamp(k / 0.3);
+        el.style.transform = `translate(${(1 - move) * 160}px, ${(1 - move) * 160}px) scale(${press})`;
+      } else {
+        const cyc = k > 0.7 ? ((k - 0.7) % 1.3) / 1.3 : -1;
+        el.style.opacity = cyc < 0 ? 0 : (1 - cyc) * 0.9;
+        el.style.transform = `scale(${0.3 + Math.max(0, cyc) * 1.6})`;
+      }
     }
     for (const el of bgs) {
       const [a, b] = el.dataset.bg.split(' ').map(Number);
