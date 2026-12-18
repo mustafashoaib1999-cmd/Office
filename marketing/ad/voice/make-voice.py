@@ -38,5 +38,5 @@ subprocess.run(['ffmpeg','-loglevel','error','-y',*inputs,'-filter_complex',fc,'
 subprocess.run(['node','../render.mjs','silent.mp4','--warp','timeline.json'], check=True)
 subprocess.run(['ffmpeg','-loglevel','error','-y','-i','silent.mp4','-i','voice.wav','-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','160k','-shortest','-movflags','+faststart','../qalam-office-ad-voice.mp4'], check=True)
 for f in os.listdir('.'):
-    if f.endswith('.wav') and f != 'voice.wav' or f == 'silent.mp4': os.remove(f)
+    if f.endswith('.wav') or f == 'silent.mp4': os.remove(f)
 print(f'wrote ../qalam-office-ad-voice.mp4 ({real:.1f}s)')

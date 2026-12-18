@@ -8,3 +8,6 @@ test-results/
 tessera-office-source.zip
 tessera-office.bundle
 public/pdfjs/
+marketing/ad/voice/*.wav
+marketing/ad/frames/
+marketing/ad/still-*.png
