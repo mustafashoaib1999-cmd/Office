@@ -6,6 +6,11 @@ A free, offline-first desktop suite for Windows and Linux:
 * **Qalam Sheets**: spreadsheet (XLSX, CSV, TSV; formulas, sort, filter, print)
 * **Qalam PDF**: PDF viewer (zoom, rotate, find, thumbnails, print, password-protected files)
 
+## Download
+
+**[⬇ Download the latest version](https://github.com/mustafashoaib1999-cmd/Office/releases/latest)**:
+Windows (x64 and ARM) and Linux installers. Pick the file for your computer from the list on that page.
+
 No subscriptions, accounts or cloud services. Nothing is uploaded anywhere.
 Built with Tauri 2, React, TypeScript, Rust and SQLite.
 

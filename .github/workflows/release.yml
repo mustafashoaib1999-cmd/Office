@@ -1,6 +1,8 @@
-# Builds the Windows installers (MSI, x64 and ARM64) and has them signed by SignPath Foundation.
+# Publishes a version on the repository's Releases page, where anyone can download it.
 # Runs when a version tag (v0.1.0, v0.2.0, ...) is pushed, or by hand from the Actions tab.
-# Signing is skipped until the SignPath variables and secret exist (see docs/SIGNING.md).
+#
+# Windows: if SignPath is set up (see docs/SIGNING.md), the MSI installers are signed and only
+# those are published. Until then the plain .exe and .msi installers are published unsigned.
 name: release
 on:
   push:
@@ -16,9 +18,14 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            arch: x64
+            bundles: nsis,msi
+            name: windows-x64
           - os: windows-11-arm
-            arch: arm64
+            bundles: nsis,msi
+            name: windows-arm64
+          - os: ubuntu-22.04
+            bundles: deb,rpm,appimage
+            name: linux
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -27,14 +34,25 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf
       - run: npm ci
       - run: npm test
       - run: npm run test:rust
-      - run: npx tauri build --bundles msi
+      - run: npx tauri build --bundles ${{ matrix.bundles }}
+      - name: Collect installers (spaces in names become dashes)
+        shell: bash
+        run: |
+          mkdir out
+          find src-tauri/target/release/bundle -maxdepth 2 -type f \
+            \( -name '*.exe' -o -name '*.msi' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) |
+          while read -r f; do n=$(basename "$f"); cp "$f" "out/${n// /-}"; done
+          ls -l out
       - uses: actions/upload-artifact@v4
         with:
-          name: msi-${{ matrix.arch }}
-          path: src-tauri/target/release/bundle/msi/*.msi
+          name: pkg-${{ matrix.name }}
+          path: out/
           if-no-files-found: error
 
   sign:
@@ -44,7 +62,8 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/download-artifact@v4
-        with: { pattern: msi-*, merge-multiple: true, path: unsigned }
+        with: { pattern: pkg-windows-*, merge-multiple: true, path: unsigned }
+      - run: rm -f unsigned/*.exe && ls -l unsigned
       - id: unsigned
         uses: actions/upload-artifact@v4
         with: { name: unsigned-installers, path: unsigned/, if-no-files-found: error }
@@ -62,9 +81,32 @@ jobs:
           wait-for-completion-timeout-in-seconds: 20000
           output-artifact-directory: signed
       - uses: actions/upload-artifact@v4
-        with: { name: qalam-signed-installers, path: signed/, if-no-files-found: error }
-      - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+        with: { name: signed-installers, path: signed/, if-no-files-found: error }
+
+  publish:
+    needs: [build, sign]
+    if: always() && needs.build.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: pkg-*, merge-multiple: true, path: files }
+      - name: Use signed Windows installers when there are some
+        if: needs.sign.result == 'success'
+        uses: actions/download-artifact@v4
+        with: { name: signed-installers, path: signed }
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" signed/*.msi --repo "$GITHUB_REPOSITORY" --title "Qalam Office $GITHUB_REF_NAME" --generate-notes
+          SIGNED: ${{ needs.sign.result == 'success' }}
+        run: |
+          if [ "$SIGNED" = "true" ]; then
+            rm -f files/*.exe files/*.msi
+            cp signed/*.msi files/
+            note="docs/release-notes-signed.md"
+          else
+            note="docs/release-notes-unsigned.md"
+          fi
+          ls -l files
+          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" \
+            --title "Qalam Office $GITHUB_REF_NAME" --notes-file "$note"
