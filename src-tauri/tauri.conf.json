@@ -14,11 +14,15 @@
       {
         "label": "main",
         "title": "Qalam Office",
-        "width": 1360,
-        "height": 860,
+        "width": 1280,
+        "height": 800,
         "minWidth": 640,
         "minHeight": 460,
         "center": true,
+        "resizable": true,
+        "maximizable": true,
+        "minimizable": true,
+        "zoomHotkeysEnabled": true,
         "visible": false
       }
     ],

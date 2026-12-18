@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useExit } from '../hooks/useExit';
 import { ArrowLeft, Info, FilePlus2, FolderOpen, Save, SaveAll, PenLine, Printer, X, Settings as Cog, FileText, Sheet } from 'lucide-react';
 import { useUi } from '../state/ui';
 import { useActiveDoc, useWorkspace } from '../state/workspace';
@@ -12,11 +13,12 @@ type Page = 'info' | 'new' | 'open';
 
 export function Backstage() {
   const open = useUi((s) => s.backstageOpen);
-  if (!open) return null;
-  return <BackstageView />;
+  const { mounted, leaving } = useExit(open);
+  if (!mounted) return null;
+  return <BackstageView leaving={leaving} />;
 }
 
-function BackstageView() {
+function BackstageView({ leaving }: { leaving: boolean }) {
   const doc = useActiveDoc();
   const [page, setPage] = useState<Page>(doc ? 'info' : 'new');
   const close = () => useUi.getState().setBackstage(false);
@@ -37,7 +39,7 @@ function BackstageView() {
   };
 
   return (
-    <div className="backstage anim-backstage" role="dialog" aria-label="File">
+    <div className={`backstage anim-backstage${leaving ? ' leaving' : ''}`} role="dialog" aria-label="File" aria-hidden={leaving || undefined}>
       <nav className="bs-nav">
         <button className="bs-back" onClick={close} aria-label="Back">
           <ArrowLeft size={20} />

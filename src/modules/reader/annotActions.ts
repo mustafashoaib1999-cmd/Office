@@ -4,17 +4,16 @@ import { useWorkspace } from '../../state/workspace';
 import { toast } from '../../state/ui';
 import {
   annotsOf,
-  extractAnnots,
   HIGHLIGHT_COLORS,
   mergeLineRects,
   newAnnotId,
   NOTE_COLOR,
   NOTE_SIZE,
   useAnnots,
-  writeAnnots,
   type Annot,
 } from './annotations';
 import { loadPdf } from './pdf';
+import { extractAnnotsAsync, writeAnnotsAsync } from './annotClient';
 import { CSS_PER_PT, getReaderDoc, replaceDisplay, useReader, viewOf, type ReaderDoc } from './session';
 
 export type Tool = 'select' | 'highlight' | 'note';
@@ -39,7 +38,7 @@ export async function initAnnots(id: string): Promise<void> {
   const d = getReaderDoc(id);
   if (!d) return;
   useAnnots.getState().setEditable(id, 'pending');
-  const ex = await extractAnnots(d.bytes);
+  const ex = await extractAnnotsAsync(d.bytes);
   if (!getReaderDoc(id)) return;
   useAnnots.getState().set(id, ex.annots);
   useAnnots.getState().setEditable(id, ex.editable);
@@ -57,7 +56,7 @@ export async function initAnnots(id: string): Promise<void> {
 /** Bytes to save: the original file with the current highlights and notes. */
 export async function annotatedBytes(d: ReaderDoc): Promise<Uint8Array> {
   if (useAnnots.getState().editable[d.id] !== true) return d.bytes;
-  const out = await writeAnnots(d.bytes, annotsOf(d.id));
+  const out = await writeAnnotsAsync(d.bytes, annotsOf(d.id));
   d.bytes = out;
   d.pending = null;
   return out;
@@ -72,7 +71,7 @@ function changed(docId: string) {
     const d = getReaderDoc(docId);
     if (!d) return;
     try {
-      d.pending = await writeAnnots(d.bytes, annotsOf(docId));
+      d.pending = await writeAnnotsAsync(d.bytes, annotsOf(docId));
     } catch {
       d.pending = null;
     }

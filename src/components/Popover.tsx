@@ -23,7 +23,7 @@ export function Popover({
   role?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ left: anchor.x, top: anchor.y + (anchor.h ?? 0) });
+  const [pos, setPos] = useState({ left: anchor.x, top: anchor.y + (anchor.h ?? 0), above: false });
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -32,8 +32,12 @@ export function Popover({
     let left = anchor.x;
     let top = anchor.y + (anchor.h ?? 0) + 2;
     if (left + r.width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - r.width - 8);
-    if (top + r.height > window.innerHeight - 8) top = Math.max(8, anchor.y - r.height - 2);
-    setPos({ left, top });
+    let above = false;
+    if (top + r.height > window.innerHeight - 8) {
+      top = Math.max(8, anchor.y - r.height - 2);
+      above = true;
+    }
+    setPos({ left, top, above });
   }, [anchor.x, anchor.y, anchor.h]);
 
   useEffect(() => {
@@ -62,7 +66,7 @@ export function Popover({
   }, [onClose]);
 
   return createPortal(
-    <div ref={ref} role={role} className={`popover anim-pop ${className}`} style={{ left: pos.left, top: pos.top }}>
+    <div ref={ref} role={role} className={`popover anim-pop${pos.above ? ' above' : ''} ${className}`} style={{ left: pos.left, top: pos.top }}>
       {children}
     </div>,
     document.body,

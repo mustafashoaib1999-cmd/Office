@@ -123,7 +123,7 @@ Known limits found in QA (not fixed):
 
 ## Tests (current)
 * TypeScript: 108 tests (`npm test`): core, documents lifecycle, DOCX round-trips, paragraph logic, Grid engine/format/files/filter/find/layout/print/extra functions, PDF search.
-* Rust: 16 tests (`npm run test:rust`).
+* Rust: 18 tests (`npm run test:rust`).
 * UI smoke (`npm run build && npm run test:e2e`): steps covering Docs, Grid and PDF (typing, formulas, pointing, fill handle, copy/paste, filter, sort, sheets, save XLSX and reopen). It passed 6 of 7 runs on the final build; the one failure was not reproduced.
 
 ## Opening files from the system
@@ -143,6 +143,16 @@ Known limits found in QA (not fixed):
 * Ribbon groups fold into drop-down buttons from the right when the window is narrow; the title bar and status bar hide less important items.
 * Windows installer (NSIS) gives .docx, .xlsx, .csv and .pdf files their own icons. Not tested on Windows yet; the MSI installer does not set these icons.
 * PDF: highlight text in six colours, add sticky notes, add comments to highlights, change colour or delete. Saving writes standard PDF annotations (they show in other PDF readers) and keeps the original file's other content. Password-protected PDFs can be viewed but not annotated. E2E test: `e2e/qa-annot.mjs`.
+
+## Window, layout, pinch zoom and smoothness (Dec 2026)
+* Window: the old start-up code maximized the window while it was still hidden on screens smaller than 1360×860. Windows then kept the oversized default as the "restore down" size, so restoring gave a window bigger than the screen whose edges could not be dragged. Now (`src-tauri/src/window.rs`) the default size (1280×800) is fitted to the screen, the window is shown before it is maximized, and size, position and maximized state are remembered between starts (`window.json` in the app data folder). A saved position on a monitor that is gone falls back to a centred window. Minimum size 640×460.
+* Pinch zoom on Windows: Tauri turns WebView2 pinch zoom off by default (`zoomHotkeysEnabled`), which also stops Precision Touchpad pinches from reaching the page. It is on now; the app cancels every ctrl+wheel and Ctrl +/-/0 so the web view never scales the interface, and touchscreen pinch is blocked by `touch-action`. A wheel notch under display scaling (125%, 150%) was mistaken for a pinch and jumped the zoom; fixed.
+* Docs zoom on long documents: CSS zoom re-lays out the whole document each frame (about 9 fps on 100 pages). The page is now scaled on the GPU while zooming and laid out once when it settles, in the same position (60 fps).
+* PDF: pages were off-centre and cut off when a PDF mixed portrait and landscape pages; thumbnails are slimmer in small windows; jumping to a nearby page scrolls smoothly; zoom steps animate. Highlights and notes are read and written in a background worker, so opening or editing a large PDF no longer freezes the window.
+* Home and Settings adapt to the space they have (container queries): no sideways scrolling at 640 px.
+* Motion: the File menu animates out as well as in, the PDF sidebar slides in, small buttons give press feedback, loading pages shimmer; all follow the reduced-motion setting, including the zoom animation.
+* Tests: `e2e/qa-layout.mjs` (every screen at 640×460 to 1920×1040 plus a resize stress run: no control off-screen, clipped or covered, no sideways scrolling), `e2e/qa-zoom.mjs` (pinch in/out, wheel notch, two-finger scroll, shortcuts in Docs, Sheets and PDF). Native window behaviour was checked on Linux (Xvfb + openbox) at 1366×768 and 1920×1080; not yet on a real Windows PC.
+* Known, unchanged: `e2e/qa-grid.mjs` reports 3 Sheets mismatches (SUM of a percent and a currency cell shown as a percent, VLOOKUP with an array constant, 1E+20 formatting); they fail the same way on the previous release.
 
 ## Not done
 * Store submission (owner's account needed, see above).

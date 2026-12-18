@@ -9,6 +9,7 @@
  */
 import { useWorkspace, type ModuleId } from '../state/workspace';
 import { useUi } from '../state/ui';
+import { reducedMotion } from './motion';
 
 export interface ZoomTarget {
   /** Current zoom in percent (100 = actual size). */
@@ -79,7 +80,7 @@ export function zoomTo(to: number, at?: Point, t = active()) {
   if (!t) return;
   cancelAnimationFrame(anim);
   to = clamp(t, to);
-  if (t.animate === false) {
+  if (t.animate === false || reducedMotion()) {
     apply(t, to, at);
     return;
   }
@@ -122,13 +123,17 @@ function onWheel(e: WheelEvent) {
   const at = { x: e.clientX, y: e.clientY };
   // A mouse wheel notch is a large whole number of pixels (or lines); a touchpad pinch sends
   // many small fractional deltas, which zoom smoothly in proportion to the finger movement.
-  const notch = e.deltaMode !== 0 || (Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+  // (Windows Precision Touchpads arrive in Chromium/WebView2 as ctrl+wheel with deltaY = -100*ln(scale),
+  // so one event is a few pixels; a wheel notch is ~100 px, or a fraction of that under display
+  // scaling such as 125%, so size alone tells them apart.)
+  const notch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= 50;
   if (notch) {
     zoomStep(e.deltaY < 0 ? 1 : -1, at, t);
     return;
   }
   cancelAnimationFrame(anim);
-  const f = Math.exp(-e.deltaY * 0.01);
+  // Cap one event's effect so a burst of events can't jump the zoom.
+  const f = Math.min(1.5, Math.max(1 / 1.5, Math.exp(-e.deltaY * 0.01)));
   pinch = pinch ? { factor: pinch.factor * f, at } : { factor: f, at };
   if (!pinchFrame) {
     pinchFrame = requestAnimationFrame(() => {
@@ -149,15 +154,12 @@ function onKey(e: KeyboardEvent) {
   else if (e.code === 'NumpadSubtract' || e.key === '-' || e.key === '_' || e.code === 'Minus') dir = -1;
   else if (e.code === 'Digit0' || e.code === 'Numpad0') dir = 0;
   if (dir === null) return;
+  // Always stop the web view from scaling the whole window, even when nothing zooms.
+  e.preventDefault();
   const ui = useUi.getState();
   if (ui.dialogs.length || ui.paletteOpen) return;
   const t = active();
-  if (!t) {
-    // No zoomable view (Home, Settings): still keep the web view from scaling the app.
-    e.preventDefault();
-    return;
-  }
-  e.preventDefault();
+  if (!t) return; // Home, Settings: nothing to zoom
   e.stopImmediatePropagation();
   if (dir === 0) zoomReset(t);
   else zoomStep(dir, undefined, t);

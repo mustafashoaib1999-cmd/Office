@@ -115,7 +115,7 @@
 .ruler line { stroke: #5f6470; stroke-width: 1; shape-rendering: crispEdges; }
 .ruler text { font-size: 10px; fill: #4a4f5a; font-family: var(--font-ui); }
 .ruler-marker { position: absolute; bottom: 0; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 6px solid #7c818c; transform: translateX(-5px); transition: left var(--dur) var(--ease-out); }
-.anim-page { animation: pageIn 420ms var(--ease-out) both; }
+.anim-page { animation: pageIn 420ms var(--ease-out) backwards; }
 @keyframes pageIn { from { opacity: 0; transform: translateY(18px) scale(0.985); } to { opacity: 1; transform: none; } }
 
 /* smooth caret */

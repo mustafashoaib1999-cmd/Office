@@ -16,6 +16,7 @@ import { readerRibbon } from './ribbon';
 import { HighlightLayer, NoteLayer, SelectionBar } from './ReaderAnnots';
 import { addNote, highlightSelection, toScreen, useAnnotUi } from './annotActions';
 import { annotsOf, useAnnots } from './annotations';
+import { scrollBehavior } from '../../services/motion';
 import { fitZoom, matchPieces, type Match } from './pdf';
 import {
   CSS_PER_PT, getReaderDoc, goToPage, pageAt, pageBox, pageText, pageTops, runFind, stepFind, stepZoom, useReader,
@@ -104,7 +105,10 @@ function Pages({ d, v }: { d: ReaderDoc; v: ReaderView }) {
     if (!g || !el || g.seq === lastGoto.current) return;
     lastGoto.current = g.seq;
     if (!g.match) {
-      el.scrollTop = tops[g.page] - PAGE_TOP_MARGIN;
+      // Glide to nearby pages; jump straight to far ones so a long document isn't drawn on the way.
+      const to = tops[g.page] - PAGE_TOP_MARGIN;
+      const near = Math.abs(to - el.scrollTop) < el.clientHeight * 3;
+      el.scrollTo({ top: to, behavior: near ? scrollBehavior() : 'auto' });
       return;
     }
     // A search result: scroll so that its highlight is visible once the page has rendered.
@@ -137,7 +141,9 @@ function Pages({ d, v }: { d: ReaderDoc; v: ReaderView }) {
         min: 25,
         max: 500,
         scroller: () => scroller.current,
-        animate: false,
+        // Pages re-render only after zooming pauses (PdfPage waits 120 ms, showing the stretched
+        // image meanwhile), so the step animation stays smooth even for large files.
+        animate: true,
       }),
     [d.id, patch],
   );
@@ -179,7 +185,10 @@ function Pages({ d, v }: { d: ReaderDoc; v: ReaderView }) {
         zoom={zoom}
         rotation={v.rotation}
         top={tops[i]}
-        left={(spacerW - b.w) / 2}
+        // Centre a page in the visible width when it fits there; a wider page (zoomed in, or a
+        // landscape page among portrait ones) starts at the left edge and scrolls sideways.
+        // Centring in the whole strip would push narrow pages off to the right.
+        left={box.w && b.w + 2 * PAGE_SIDE <= box.w ? (box.w - b.w) / 2 : box.w ? PAGE_SIDE : (spacerW - b.w) / 2}
         w={b.w}
         h={b.h}
         query={v.find.open ? v.find.query : ''}
@@ -399,6 +408,8 @@ const PdfPage = memo(function PdfPage({ d, index, zoom, rotation, top, left, w, 
 
 /** Page thumbnails down the left; click to jump. */
 function Thumbnails({ d, v }: { d: ReaderDoc; v: ReaderView }) {
+  // A slimmer strip in small windows leaves the page room to fit.
+  const narrow = useMedia('(max-width: 820px)');
   const list = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState<Set<number>>(() => new Set([0, 1, 2, 3, 4, 5]));
 
@@ -425,9 +436,9 @@ function Thumbnails({ d, v }: { d: ReaderDoc; v: ReaderView }) {
   }, [v.page]);
 
   return (
-    <nav className="reader-thumbs" ref={list} aria-label="Pages">
+    <nav className={`reader-thumbs${narrow ? ' narrow' : ''}`} ref={list} aria-label="Pages">
       {d.sizes.map((s, i) => {
-        const tw = 112;
+        const tw = narrow ? 64 : 112;
         const swap = v.rotation % 180 !== 0;
         const th = Math.round(((swap ? s.w : s.h) / (swap ? s.h : s.w)) * tw);
         return (
@@ -664,4 +675,17 @@ function ReaderStart() {
       </div>
     </div>
   );
+}
+
+/** Follows a CSS media query. */
+function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const update = () => setOn(mq.matches);
+    mq.addEventListener('change', update);
+    update();
+    return () => mq.removeEventListener('change', update);
+  }, [query]);
+  return on;
 }

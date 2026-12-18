@@ -4,7 +4,8 @@
   width: 8.5in; min-height: 11in; margin: 0 auto; background: var(--page); color: #1a1a1a;
   box-shadow: var(--page-shadow); padding: 1in; cursor: text; user-select: text;
 }
-.anim-page { animation: module var(--dur-slow) var(--ease-out) both; }
+/* backwards, not both: a filled-forwards transform would override the zoom preview transform */
+.anim-page { animation: module var(--dur-slow) var(--ease-out) backwards; }
 .tessera-doc {
   outline: none; min-height: 9in; font-family: Calibri, Carlito, 'Segoe UI', Arial, sans-serif; font-size: 11pt; line-height: 1.15;
   caret-color: #000; word-wrap: break-word;

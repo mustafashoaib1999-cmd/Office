@@ -43,7 +43,7 @@ export const NOTE_COLOR = '#ffd84d';
 export const NOTE_SIZE = 20;
 
 let n = 0;
-export const newAnnotId = () => `qa-${Date.now().toString(36)}-${(n++).toString(36)}`;
+export const newAnnotId = () => `qa-${Date.now().toString(36)}-${(n++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 // ------------------------------------------------------------------ colour helpers
 export function hexToRgb(hex: string): [number, number, number] {

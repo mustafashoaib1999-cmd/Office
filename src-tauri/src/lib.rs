@@ -5,24 +5,11 @@ pub mod error;
 pub mod files;
 pub mod launch;
 pub mod storage;
+pub mod window;
 
 use commands::AppState;
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
-
-/// Opens the window at a size that fits the screen. On small or high-scaling screens (a 1366x768
-/// laptop at 125%, say) the default size would push the status bar and zoom control off-screen,
-/// so there the window starts maximized instead.
-fn fit_to_screen(win: &tauri::WebviewWindow) {
-    let Ok(Some(mon)) = win.current_monitor() else { return };
-    let scale = mon.scale_factor();
-    let area = mon.work_area().size.to_logical::<f64>(scale);
-    let Ok(size) = win.outer_size() else { return };
-    let size = size.to_logical::<f64>(scale);
-    if size.width + 40.0 > area.width || size.height + 40.0 > area.height {
-        let _ = win.maximize();
-    }
-}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -50,10 +37,12 @@ pub fn run() {
             let db = storage::Storage::open(&data_dir.join("qalam.db"))
                 .map_err(|e| Box::<dyn std::error::Error>::from(e.to_string()))?;
             log::info!("data directory: {}", data_dir.display());
+            app.manage(window::WindowState::new(&data_dir));
             app.manage(AppState { db: Mutex::new(db), data_dir });
             if let Some(win) = app.get_webview_window("main") {
-                fit_to_screen(&win);
-                let _ = win.show();
+                window::place_and_show(&win);
+                let w = win.clone();
+                win.on_window_event(move |e| window::track(&w, e));
             }
             Ok(())
         })

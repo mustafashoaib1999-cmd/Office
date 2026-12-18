@@ -450,3 +450,48 @@ select.rb-select { margin-right: 4px; }
 .titlebar .tb-left { overflow: hidden; }
 .titlebar .topbar-title > * { flex-shrink: 0; }
 .titlebar .topbar-title > .doc-title { flex-shrink: 1; min-width: 24px; }
+
+/* ---------- home: responsive by the space the home page actually has ---------- */
+.home, .settings { container-type: inline-size; }
+.recents-head { flex-wrap: wrap; }
+.chips { flex-wrap: wrap; }
+.search-field { flex: 0 1 260px; width: auto; min-width: 180px; }
+@container (max-width: 900px) {
+  .home-inner, .settings-inner { padding: 22px 24px 32px; }
+  .new-row { gap: 12px; }
+  /* size column folds away; the full path stays in the name's tooltip */
+  .recents-row:not(.app-recents-row) { grid-template-columns: 30px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px; }
+  .recents-row:not(.app-recents-row) > :nth-child(5) { display: none; }
+}
+@container (max-width: 640px) {
+  .home-inner, .settings-inner { padding: 18px 16px 28px; }
+  .new-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .new-thumb { height: 84px; }
+  .new-thumb .paper { transform: scale(0.78); }
+  .search-field { flex: 1 1 100%; }
+  .recents-row:not(.app-recents-row) { grid-template-columns: 30px minmax(0, 1fr) 84px 64px; }
+  .app-recents-row { grid-template-columns: 30px minmax(0, 1fr) 96px; }
+  .app-recents-row > :nth-child(3) { display: none; }
+  .recents-row:not(.app-recents-row) > :nth-child(3) { display: none; }
+}
+
+/* A touchscreen pinch must not scale the whole interface (WebView2 pinch zoom is on so that
+   Precision Touchpad pinches reach the app as ctrl+wheel; see services/zoom.ts). */
+html { touch-action: pan-x pan-y; }
+
+/* ---------- Motion polish (all durations come from tokens; reduced motion shortens them) ---------- */
+@keyframes backstageOut { to { opacity: 0; transform: translateX(-16px); } }
+@keyframes sideIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.backstage.leaving { animation: backstageOut var(--dur) var(--ease) both; pointer-events: none; }
+/* Press feedback on small buttons, matching .btn and ribbon buttons */
+.icon-btn { transition: background var(--dur-fast), color var(--dur-fast), transform 80ms var(--ease); }
+.icon-btn:active:not(:disabled), .chip:active, .ribbon-tab:active, .doc-tab:active { transform: scale(0.94); }
+.chip, .ribbon-tab { transition-property: background, color, transform; }
+/* A popover that opens above its anchor grows from the bottom */
+.popover.above { transform-origin: bottom left; }
+/* Pages still drawing show a soft moving sheen instead of a blank sheet */
+.pdf-page-loading {
+  background: linear-gradient(100deg, transparent 30%, rgb(0 0 0 / 0.045) 50%, transparent 70%) 0 0 / 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}

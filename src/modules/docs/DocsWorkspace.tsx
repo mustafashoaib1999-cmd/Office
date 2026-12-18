@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { EditorContent } from '@tiptap/react';
 import { useShallow } from 'zustand/react/shallow';
 import { FolderOpen } from 'lucide-react';
@@ -50,12 +50,24 @@ function DocCanvas({ id }: { id: string }) {
   const zoom = useDocsView(shownZoom);
   const page = usePageSetup((s) => s.pages[id] ?? DEFAULT_PAGE);
   const ref = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [canvasW, setCanvasW] = useState(0);
+  // Zooming re-lays out the whole document, which is slow for long ones. While the zoom keeps
+  // changing (pinch, wheel, animated steps) the page is scaled on the GPU instead, and the real
+  // layout zoom catches up once it settles. Both put the page in the same place, so nothing jumps.
+  const [layoutZoom, setLayoutZoom] = useState(zoom);
+  useEffect(() => {
+    if (zoom === layoutZoom) return;
+    const t = setTimeout(() => setLayoutZoom(zoom), 160);
+    return () => clearTimeout(t);
+  }, [zoom, layoutZoom]);
   // Fit the page to narrow windows, and let the shared zoom controller drive this view.
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const pageW = twipsToPx(page.width);
     const ro = new ResizeObserver(() => {
+      setCanvasW(el.clientWidth);
       const avail = el.clientWidth - 48; // canvas side padding
       const fit = Math.max(10, Math.floor((avail / pageW) * 100));
       if (fit !== useDocsView.getState().fitWidth) useDocsView.getState().set({ fitWidth: fit });
@@ -97,6 +109,19 @@ function DocCanvas({ id }: { id: string }) {
     return () => clearTimeout(t);
   }, [editor]);
   if (!editor) return <div className="canvas" />;
+  let preview: React.CSSProperties | undefined;
+  if (layoutZoom !== zoom && canvasW) {
+    // Where CSS zoom would put the page: centred in the canvas while it fits, else at its left edge.
+    const content = canvasW - 48;
+    const w = twipsToPx(page.width);
+    const leftAt = (z: number) => Math.max(0, (content - (w * z) / 100) / 2);
+    const marginTop = pageRef.current ? parseFloat(getComputedStyle(pageRef.current).marginTop) / (layoutZoom / 100) : 0;
+    const dx = leftAt(zoom) - leftAt(layoutZoom);
+    const dy = (marginTop * (zoom - layoutZoom)) / 100;
+    // CSS zoom on the page also scales its own transform lengths, so divide the shift by it.
+    const k = layoutZoom / 100;
+    preview = { transform: `translate(${dx / k}px, ${dy / k}px) scale(${zoom / layoutZoom})`, transformOrigin: '0 0', willChange: 'transform' };
+  }
   return (
     <div
       className="canvas"
@@ -104,10 +129,12 @@ function DocCanvas({ id }: { id: string }) {
     >
       {showRuler && <Ruler page={page} zoom={zoom} />}
       <div
+        ref={pageRef}
         className="page anim-page"
         data-columns={page.columns ?? 1}
         style={{
-          zoom: zoom / 100,
+          ...preview,
+          zoom: layoutZoom / 100,
           width: twipsToPx(page.width),
           minHeight: twipsToPx(page.height),
           padding: `${twipsToPx(page.margins.top)}px ${twipsToPx(page.margins.right)}px ${twipsToPx(page.margins.bottom)}px ${twipsToPx(page.margins.left)}px`,

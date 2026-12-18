@@ -201,7 +201,7 @@ export function Home() {
                   onContextMenu={(e) => openContextMenu(e, menuFor(r))}
                 >
                   <AppIcon kind={r.kind} size={20} />
-                  <button className="link-btn" onClick={() => void openPath(r.path)}>
+                  <button className="link-btn truncate" title={r.path} onClick={() => void openPath(r.path)}>
                     {r.name}
                   </button>
                   <span className="muted truncate" title={r.path}>
