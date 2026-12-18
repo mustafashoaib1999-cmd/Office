@@ -9,9 +9,10 @@ Qalam Office is a free, offline-first desktop suite with two modules:
 
 > **Scope change (December 2026).** Google Drive integration was dropped at the owner's request;
 > §9 and §10 and the Drive rows in §3 are kept only as a record of the original design.
-> The PDF Reader came back as a **viewer only** (`src/modules/reader/`, PDF.js): open, view,
-> zoom, rotate, find, thumbnails, print, passwords. The editing parts of §8 (annotations, page
-> management, forms, pdf-lib, qpdf, PDFium) are not built.
+> The PDF Reader (`src/modules/reader/`, PDF.js) views, finds, prints and opens password-protected
+> files. Editing that is built: highlights, underlines and notes (also those made in other PDF apps),
+> deleting pages, and unlocking with the right password (pdf-lib, and qpdf compiled to WebAssembly).
+> Not built from §8: forms, merge/split, PDFium.
 > Nothing in the app talks to a server.
 
 The name, icons and colour identity are original. No Microsoft, Google or Adobe
@@ -88,7 +89,7 @@ Licence check performed for every candidate. Project licence: **GPL-3.0-or-later
 | Charts | Apache ECharts | Apache-2.0 | Yes | All required chart types |
 | PDF rendering, text layer, search, form widgets | PDF.js | Apache-2.0 | Yes | Canvas rendering; not a browser `<iframe>` viewer |
 | PDF modification (pages, annotations, forms, merge/split, watermark) | pdf-lib | MIT | Yes | No encryption support |
-| PDF encryption / decryption / linearise | qpdf (sidecar binary) | Apache-2.0 | Yes | Bundled per-platform |
+| PDF decryption (Unlock PDF, with the user's password) | qpdf 12.2 compiled to WebAssembly (`@neslinesli93/qpdf-wasm`) | Apache-2.0 (qpdf), ISC (wrapper) | Yes | Runs in the PDF worker; 1.3 MB wasm, loaded only when unlocking |
 | PDF rasterising / printing fallback | PDFium via `pdfium-render` | BSD-3 / Apache-2.0 (+MIT) | Yes | Ship prebuilt pdfium library |
 | OCR | Tesseract (sidecar) or tesseract.js + `eng.traineddata` | Apache-2.0 | Yes | Fully offline |
 | Drive auth / HTTP | `oauth2`, `reqwest` crates | MIT / Apache-2.0 | Yes | PKCE loopback flow |

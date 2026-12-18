@@ -24,11 +24,31 @@ export interface ReaderDoc {
   texts: (PageText | null)[];
   textsReady: Promise<void> | null;
   title: string | null;
+  /** pdf.js ids of the annotations from other tools that the file had when it was read. */
+  otherRefs?: Set<string>;
+  /** Encryption of the file as opened: whether it is encrypted, and what its author restricted. */
+  protection?: { encrypted: boolean; restricted: boolean };
+  /** Password typed to open the file (kept in memory only, to unlock it on request). */
+  password?: string;
+  /** Protection was removed with Unlock and not saved yet. */
+  unlocked?: boolean;
 }
 
 const docs = new Map<string, ReaderDoc>();
 
-export async function openReaderDoc(id: string, pdf: PDFDocumentProxy, bytes: Uint8Array): Promise<ReaderDoc> {
+/** Whether pdf.js found the file encrypted, and whether its permissions restrict anything. */
+async function protectionOf(pdf: PDFDocumentProxy): Promise<{ encrypted: boolean; restricted: boolean }> {
+  try {
+    const info = (await pdf.getMetadata()).info as { EncryptFilterName?: string | null };
+    const perms = await pdf.getPermissions();
+    return { encrypted: !!info?.EncryptFilterName, restricted: !!perms };
+  } catch {
+    return { encrypted: false, restricted: false };
+  }
+}
+
+/** Page objects and sizes of a parsed PDF. */
+async function measure(pdf: PDFDocumentProxy) {
   const sizes: ReaderDoc['sizes'] = [];
   const baseRotation: number[] = [];
   const pageList: PDFPageProxy[] = [];
@@ -45,6 +65,11 @@ export async function openReaderDoc(id: string, pdf: PDFDocumentProxy, bytes: Ui
       baseRotation.push(p.rotate);
     }
   }
+  return { sizes, baseRotation, pageList };
+}
+
+export async function openReaderDoc(id: string, pdf: PDFDocumentProxy, bytes: Uint8Array): Promise<ReaderDoc> {
+  const { sizes, baseRotation, pageList } = await measure(pdf);
   let title: string | null = null;
   try {
     const meta = await pdf.getMetadata();
@@ -53,10 +78,28 @@ export async function openReaderDoc(id: string, pdf: PDFDocumentProxy, bytes: Ui
   } catch {
     /* metadata is optional */
   }
-  const d: ReaderDoc = { id, pdf, bytes, pages: pageList, pending: null, sizes, baseRotation, texts: sizes.map(() => null), textsReady: null, title };
+  const protection = await protectionOf(pdf);
+  const d: ReaderDoc = { id, pdf, bytes, pages: pageList, pending: null, sizes, baseRotation, texts: sizes.map(() => null), textsReady: null, title, protection };
   docs.set(id, d);
   useReader.getState().init(id);
   return d;
+}
+
+/**
+ * The document's file changed (pages deleted, unlocked, undo): show `pdf` (made from `bytes`,
+ * possibly without the annotations the viewer draws) with fresh page sizes and text.
+ */
+export async function replaceContent(d: ReaderDoc, pdf: PDFDocumentProxy, bytes: Uint8Array): Promise<void> {
+  const { sizes, baseRotation, pageList } = await measure(pdf);
+  const old = d.pdf;
+  Object.assign(d, { pdf, bytes, pages: pageList, sizes, baseRotation, pending: null, texts: sizes.map(() => null), textsReady: null, protection: await protectionOf(pdf) });
+  useReader.getState().patch(d.id, (v) => ({
+    rev: v.rev + 1,
+    page: Math.min(v.page, sizes.length - 1),
+    selPages: [],
+    find: { ...v.find, matches: [], index: -1 },
+  }));
+  setTimeout(() => void old.loadingTask.destroy(), 1000);
 }
 
 /** Show different bytes for the same document (used to hide annotations the viewer draws itself). */
@@ -153,6 +196,10 @@ export interface ReaderView {
   rotation: number;
   page: number;
   thumbs: boolean;
+  /** Comments panel shown. */
+  comments: boolean;
+  /** Pages selected in the thumbnails (0-based), for deleting. */
+  selPages: number[];
   find: FindState;
   /** Bumped when the displayed PDF is replaced, so pages render again. */
   rev: number;
@@ -166,6 +213,8 @@ const NEW_VIEW: ReaderView = {
   rotation: 0,
   page: 0,
   thumbs: true,
+  comments: false,
+  selPages: [],
   rev: 0,
   find: { open: false, query: '', opts: {}, matches: [], index: -1, busy: false },
   goto: null,

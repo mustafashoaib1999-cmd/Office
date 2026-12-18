@@ -495,3 +495,10 @@ html { touch-action: pan-x pan-y; }
   background: linear-gradient(100deg, transparent 30%, rgb(0 0 0 / 0.045) 50%, transparent 70%) 0 0 / 200% 100%;
   animation: shimmer 1.2s linear infinite;
 }
+
+/* Launch screen: a document opened from the file manager loads behind this, nothing else shows. */
+.launch-screen { height: 100%; background: var(--bg); }
+.launch-name { font-size: 14px; color: var(--text-2); max-width: min(80vw, 460px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.launch-bar::after { background: var(--app, var(--accent)); }
+/* Most files open in well under half a second: only then does the progress bar appear. */
+.launch-bar { animation: fade var(--dur) var(--ease) 350ms both; }

@@ -8,6 +8,7 @@ import {
   mergeLineRects,
   newAnnotId,
   NOTE_COLOR,
+  refId,
   NOTE_SIZE,
   useAnnots,
   type Annot,
@@ -40,6 +41,7 @@ export async function initAnnots(id: string): Promise<void> {
   useAnnots.getState().setEditable(id, 'pending');
   const ex = await extractAnnotsAsync(d.bytes);
   if (!getReaderDoc(id)) return;
+  d.otherRefs = new Set(ex.annots.filter((a) => a.ref).map((a) => refId(a.ref!)));
   useAnnots.getState().set(id, ex.annots);
   useAnnots.getState().setEditable(id, ex.editable);
   if (ex.display !== d.bytes) {
@@ -56,10 +58,7 @@ export async function initAnnots(id: string): Promise<void> {
 /** Bytes to save: the original file with the current highlights and notes. */
 export async function annotatedBytes(d: ReaderDoc): Promise<Uint8Array> {
   if (useAnnots.getState().editable[d.id] !== true) return d.bytes;
-  const out = await writeAnnotsAsync(d.bytes, annotsOf(d.id));
-  d.bytes = out;
-  d.pending = null;
-  return out;
+  return writeAnnotsAsync(d.bytes, annotsOf(d.id));
 }
 
 let pendingTimer = 0;
@@ -78,11 +77,11 @@ function changed(docId: string) {
   }, 1500);
 }
 
-function canEdit(docId: string): boolean {
+export function canEdit(docId: string): boolean {
   const e = useAnnots.getState().editable[docId];
   if (e === true) return true;
   if (e === 'pending') toast('info', 'Getting the PDF ready…', 'Try again in a moment.');
-  else toast('warning', "This PDF can't be annotated", 'Password-protected PDFs can be read but not changed.');
+  else toast('warning', "This PDF is protected", 'It can be read but not changed. If you have its password, use Organize › Unlock PDF first.');
   return false;
 }
 
@@ -95,10 +94,51 @@ export function patchAnnot(docId: string, id: string, p: Partial<Annot>): void {
   updateAnnots(docId, (l) => l.map((a) => (a.id === id ? { ...a, ...p, modified: Date.now() } : a)));
 }
 
-export function deleteAnnot(docId: string, id: string): void {
-  updateAnnots(docId, (l) => l.filter((a) => a.id !== id));
+/** Delete annotations together with the replies to them. */
+export function deleteAnnots(docId: string, ids: string[]): void {
+  if (!ids.length || !canEdit(docId)) return;
+  const list = annotsOf(docId);
+  const gone = new Set(ids);
+  // Replies to deleted annotations (and replies to those) go too.
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const a of list) if (a.replyTo && gone.has(a.replyTo) && !gone.has(a.id)) gone.add(a.id), (grew = true);
+  }
+  const others = list.some((a) => gone.has(a.id) && a.kind === 'other');
+  updateAnnots(docId, (l) => l.filter((a) => !gone.has(a.id)));
   const ui = useAnnotUi.getState();
-  if (ui.open?.id === id) ui.set({ open: null });
+  if (ui.open && gone.has(ui.open.id)) ui.set({ open: null });
+  // Shapes from other tools are drawn by pdf.js: draw the pages again without them.
+  if (others) useReader.getState().patch(docId, (v) => ({ rev: v.rev + 1 }));
+}
+
+export function deleteAnnot(docId: string, id: string): void {
+  deleteAnnots(docId, [id]);
+}
+
+/** Add a reply to an annotation (a note that is shown in its thread). */
+export function replyTo(docId: string, parent: Annot, text: string): void {
+  if (!text.trim() || !canEdit(docId)) return;
+  const x = parent.x ?? parent.rect?.[0] ?? parent.rects?.[0]?.[0] ?? 0;
+  const y = parent.y ?? parent.rect?.[3] ?? parent.rects?.[0]?.[3] ?? 0;
+  updateAnnots(docId, (l) => [...l, { id: newAnnotId(), kind: 'note', page: parent.page, color: NOTE_COLOR, text, x, y, replyTo: parent.id, modified: Date.now() }]);
+}
+
+/**
+ * Annotations from other tools that were deleted: pdf.js still has them in the displayed file,
+ * so they are hidden through its annotation storage (pages must render with ENABLE_STORAGE).
+ */
+export function syncHidden(d: ReaderDoc): void {
+  if (!d.otherRefs?.size) return;
+  const shown = new Set(annotsOf(d.id).filter((a) => a.ref).map((a) => refId(a.ref!)));
+  for (const r of d.otherRefs) d.pdf.annotationStorage.setValue(r, { noView: !shown.has(r) });
+}
+
+/** Change the colour of highlights (and other text markups). */
+export function recolor(docId: string, ids: string[], color: string): void {
+  if (!ids.length || !canEdit(docId)) return;
+  const set = new Set(ids);
+  updateAnnots(docId, (l) => l.map((a) => (set.has(a.id) && a.kind !== 'other' ? { ...a, color, modified: Date.now() } : a)));
 }
 
 // ------------------------------------------------------------------ coordinates

@@ -13,7 +13,7 @@ import {
   type DocKind,
 } from '../core/fileTypes';
 import { newId } from '../core/id';
-import { basename, extname, join, stem, withExtension } from '../core/path';
+import { basename, dirname, extname, join, stem, withExtension } from '../core/path';
 import { platform, type RecoverySnapshot } from '../platform';
 import { settings } from '../state/settings';
 import { confirmDialog, errorMessage, promptDialog, showDialog, toast, useUi } from '../state/ui';
@@ -127,6 +127,7 @@ export async function openPath(path: string): Promise<DocSession | null> {
   }
   let data: Uint8Array;
   let readonly = false;
+  let diskModified = 0;
   try {
     const st = await platform().statFile(path);
     if (!st.exists) {
@@ -142,6 +143,7 @@ export async function openPath(path: string): Promise<DocSession | null> {
       return null;
     }
     readonly = st.readonly;
+    diskModified = st.modified;
     data = await platform().readFile(path);
   } catch (e) {
     toast('error', `Couldn't read ${basename(path)}`, errorMessage(e));
@@ -153,6 +155,7 @@ export async function openPath(path: string): Promise<DocSession | null> {
     format: fmt.ext === 'htm' ? 'htm' : fmt.ext,
     readOnly: readonly,
     lastSavedAt: Date.now(),
+    diskModified,
   });
   try {
     await adapter.load(s.id, data, s.format);
@@ -181,7 +184,7 @@ export function getDoc(id: string): DocSession | undefined {
 }
 
 /** Ask for a destination. Returns a path whose extension is a saveable format, or null. */
-async function chooseSavePath(doc: DocSession): Promise<string | null> {
+async function chooseSavePath(doc: DocSession, title = 'Save As'): Promise<string | null> {
   const formats = saveFormats(doc.kind);
   if (!formats.length) {
     toast('info', 'Saving not available yet', `Saving ${KIND_NOUN[doc.kind]}s arrives in a later phase.`);
@@ -190,10 +193,11 @@ async function chooseSavePath(doc: DocSession): Promise<string | null> {
   const preferred = formats.find((f) => f.ext === doc.format) ?? formats[0];
   const ordered = [preferred, ...formats.filter((f) => f !== preferred)];
   const folder = settings().defaultSaveFolder ?? (await platform().appInfo()).documentsDir ?? '';
-  const defaultName = withExtension(doc.path ? basename(doc.path) : doc.title, preferred.ext);
+  const copyName = (p: string) => (title === 'Save a Copy' ? withExtension(`${stem(p)} (copy)`, preferred.ext) : withExtension(p, preferred.ext));
+  const defaultName = copyName(doc.path ? basename(doc.path) : doc.title);
   const chosen = await platform().saveDialog({
-    title: 'Save As',
-    defaultPath: doc.path ? withExtension(doc.path, preferred.ext) : join(folder, defaultName),
+    title,
+    defaultPath: doc.path ? join(dirname(doc.path), defaultName) : join(folder, defaultName),
     filters: ordered.map((f) => ({ name: `${f.label} (*.${f.ext})`, extensions: [f.ext] })),
   });
   if (!chosen) return null;
@@ -202,16 +206,50 @@ async function chooseSavePath(doc: DocSession): Promise<string | null> {
 }
 
 /**
+ * Before writing over the document's own file: notice changes another app made to it since it
+ * was opened, and warn about changes that can't be taken back. Returns 'ok', 'copy' (save a copy
+ * instead) or 'cancel'. Auto-save (silent) never overwrites in either case.
+ */
+async function checkOverwrite(doc: DocSession, path: string, silent: boolean): Promise<'ok' | 'copy' | 'cancel'> {
+  let changedOnDisk = false;
+  if (doc.diskModified) {
+    try {
+      const st = await platform().statFile(path);
+      changedOnDisk = st.exists && st.modified !== doc.diskModified;
+    } catch {
+      /* can't tell; the write itself will report problems */
+    }
+  }
+  const warning = getAdapter(doc.kind)?.overwriteWarning?.(doc.id) ?? null;
+  if (!changedOnDisk && !warning) return 'ok';
+  if (silent) return 'cancel';
+  const r = await showDialog({
+    title: changedOnDisk ? 'The file was changed by another app' : 'Save over the original file?',
+    message: changedOnDisk
+      ? `“${basename(path)}” was changed outside Qalam Office after you opened it. Saving now replaces those changes with yours.${warning ? ` ${warning}` : ''}`
+      : warning!,
+    buttons: [
+      { label: 'Cancel', value: 'cancel' },
+      { label: 'Save a copy…', value: 'copy' },
+      { label: 'Replace', value: 'ok', primary: !changedOnDisk, danger: changedOnDisk },
+    ],
+  });
+  return r.button === 'ok' ? 'ok' : r.button === 'copy' ? 'copy' : 'cancel';
+}
+
+/**
  * Save a document. Returns true when the data is safely on disk.
  * `silent` is used by auto-save: no dialogs, no success toast.
+ * `copy` writes the document to a new file and leaves it pointing at (and unsaved against) its original.
  */
-export async function saveDoc(id: string, opts: { saveAs?: boolean; silent?: boolean } = {}): Promise<boolean> {
+export async function saveDoc(id: string, opts: { saveAs?: boolean; silent?: boolean; copy?: boolean } = {}): Promise<boolean> {
   const doc = getDoc(id);
   if (!doc) return false;
   const adapter = getAdapter(doc.kind);
   if (!adapter) return false;
   if (doc.saving) return false;
 
+  if (opts.copy) return saveCopy(doc);
   let path = doc.path;
   if (opts.saveAs || !path || doc.readOnly || !canSave(doc.format)) {
     if (opts.silent) return false;
@@ -226,12 +264,18 @@ export async function saveDoc(id: string, opts: { saveAs?: boolean; silent?: boo
       return false;
     }
   }
+  if (path === doc.path) {
+    const c = await checkOverwrite(doc, path, !!opts.silent);
+    if (c === 'cancel') return false;
+    if (c === 'copy') return saveCopy(doc);
+  }
   const format = extname(path);
   const revision = doc.revision;
   ws().updateDoc(id, { saving: true });
   try {
     const data = await adapter.serialize(id, format);
     const st = await platform().writeFile(path, data);
+    adapter.saved?.(id, data);
     const after = getDoc(id);
     ws().updateDoc(id, {
       path,
@@ -242,6 +286,7 @@ export async function saveDoc(id: string, opts: { saveAs?: boolean; silent?: boo
       savedRevision: revision,
       dirty: after ? after.revision !== revision : false,
       lastSavedAt: Date.now(),
+      diskModified: st.modified,
     });
     await addRecent(path, doc.kind, st.size);
     if (!getDoc(id)?.dirty) {
@@ -259,6 +304,33 @@ export async function saveDoc(id: string, opts: { saveAs?: boolean; silent?: boo
     if (opts.silent) console.error('autosave failed', e);
     else toast('error', `Couldn't save ${basename(path)}`, errorMessage(e));
     return false;
+  }
+}
+
+/** Write the document with its current changes to another file. The open document and its file are unchanged. */
+async function saveCopy(doc: DocSession): Promise<boolean> {
+  const adapter = getAdapter(doc.kind)!;
+  const path = await chooseSavePath(doc, 'Save a Copy');
+  if (!path) return false;
+  if (path === doc.path) {
+    toast('info', 'Choose a different name', 'A copy needs its own file name. To save over the original, use Save.');
+    return false;
+  }
+  if (ws().docs.some((d) => d.path === path)) {
+    toast('warning', 'That file is open in another tab', 'Close it first, or choose a different name.');
+    return false;
+  }
+  try {
+    const data = await adapter.serialize(doc.id, extname(path));
+    const st = await platform().writeFile(path, data);
+    await addRecent(path, doc.kind, st.size);
+    toast('success', 'Copy saved', `${basename(path)} — the original file was not changed.`);
+    return true;
+  } catch (e) {
+    toast('error', `Couldn't save ${basename(path)}`, errorMessage(e));
+    return false;
+  } finally {
+    adapter.focus?.(doc.id);
   }
 }
 
@@ -426,8 +498,9 @@ export async function autosaveTick(now = Date.now()): Promise<void> {
   for (const doc of ws().docs) {
     if (!doc.dirty || doc.saving) continue;
     if (s.autoSaveToFile && doc.path && !doc.readOnly && canSave(doc.format)) {
-      await saveDoc(doc.id, { silent: true });
-      continue;
+      // Not saved (e.g. a change that needs confirming before the original is replaced):
+      // keep a recovery snapshot instead.
+      if (await saveDoc(doc.id, { silent: true })) continue;
     }
     const due = (doc.lastRecoveryAt ?? 0) + s.recoveryInterval * 1000 <= now;
     if (due) {

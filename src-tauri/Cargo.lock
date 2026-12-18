@@ -2725,6 +2725,7 @@ name = "qalam-office"
 version = "0.1.2"
 dependencies = [
  "env_logger",
+ "gtk",
  "log",
  "rusqlite",
  "serde",

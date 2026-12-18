@@ -15,10 +15,17 @@ const APPS: Record<string, { name: string; kind: DocKind; color: string }> = {
  * office suites do. Purely decorative: it never blocks input (pointer-events: none) and is
  * skipped entirely when the user prefers reduced motion.
  */
+/** Apps whose splash already showed (or that opened behind the launch screen) this session. */
+const seenApps = new Set<string>();
+/** The launch screen already introduced this app: don't cover the opened document with a splash. */
+export function markSplashSeen(kind: string): void {
+  seenApps.add(kind);
+}
+
 export function AppSplash() {
   const module = useWorkspace((s) => s.module);
   const reduce = useSettings((s) => s.reduceMotion);
-  const seen = useRef(new Set<string>());
+  const seen = useRef(seenApps);
   const [shown, setShown] = useState<string | null>(null);
 
   useEffect(() => {

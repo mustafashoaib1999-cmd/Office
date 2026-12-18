@@ -1,9 +1,13 @@
 import {
   ZoomIn, ZoomOut, Scan, MoveHorizontal, RectangleVertical, RotateCw, RotateCcw, ChevronsUp, ChevronUp, ChevronDown, ChevronsDown, Hash, Search,
-  PanelLeft, Printer, Info, Copy, Highlighter, StickyNote, MousePointer2, Eraser,
+  PanelLeft, Printer, Info, Copy, Highlighter, StickyNote, MousePointer2, Eraser, MessageSquare, FileX2, Undo2, LockOpen,
 } from 'lucide-react';
+import { AnnotationMode } from 'pdfjs-dist';
 import { zoomStep, zoomReset } from '../../services/zoom';
-import { useAnnotUi, highlightSelection, updateAnnots } from './annotActions';
+import { useAnnotUi, highlightSelection, deleteAnnots, syncHidden } from './annotActions';
+import { removeAllHighlights } from './ReaderComments';
+import { canUndoPages, deletePagesCommand, undoPages } from './pageActions';
+import { unlockPdf } from './unlock';
 import { annotsOf, drawAnnots } from './annotations';
 import { registerCommands, type Command } from '../../services/commands';
 import { promptDialog, showDialog, toast, errorMessage, confirmDialog } from '../../state/ui';
@@ -82,7 +86,8 @@ async function printPdf(d: ReaderDoc): Promise<void> {
       const ctx = c.getContext('2d')!;
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, c.width, c.height);
-      await page.render({ canvas: c, canvasContext: ctx, viewport: vp }).promise;
+      syncHidden(d);
+      await page.render({ canvas: c, canvasContext: ctx, viewport: vp, annotationMode: AnnotationMode.ENABLE_STORAGE }).promise;
       const mine = annotsOf(d.id).filter((a) => a.page === i - 1);
       if (mine.length)
         drawAnnots(ctx, mine, (r) => {
@@ -245,11 +250,33 @@ export function registerReaderCommands(): () => void {
       Eraser,
       async (d) => {
         const n = annotsOf(d.id).length;
-        if (!(await confirmDialog('Remove all highlights and notes', `Remove all ${n} highlights and notes from this PDF? You can close without saving to keep them.`, 'Remove all', true))) return;
-        updateAnnots(d.id, () => []);
+        if (!(await confirmDialog('Remove all comments', `Remove all ${n} highlights, notes and comments from this PDF? Nothing changes in the file until you save.`, 'Remove all', true))) return;
+        deleteAnnots(d.id, annotsOf(d.id).map((a) => a.id));
       },
-      { enabled: () => !!D() && annotsOf(D()!.id).length > 0, description: 'Remove every highlight and note from this PDF' },
+      { enabled: () => !!D() && annotsOf(D()!.id).length > 0, description: 'Remove every highlight, note and comment from this PDF' },
     ),
+    cmd('reader.comments', 'Comments', MessageSquare, () => patch((v) => ({ comments: !v.comments })), {
+      active: () => !!V()?.comments,
+      description: 'List every highlight, note and comment, including those made in other PDF apps',
+    }),
+    cmd('reader.removeHighlights', 'Remove highlights', Eraser, (d) => removeAllHighlights(d.id, annotsOf(d.id)), {
+      enabled: () => !!D() && annotsOf(D()!.id).some((a) => a.kind === 'highlight'),
+      description: 'Remove every highlight, underline and strikethrough (notes stay)',
+    }),
+    cmd('reader.deletePages', 'Delete pages', FileX2, (d) => deletePagesCommand(d.id), {
+      enabled: () => !!D() && D()!.sizes.length > 1,
+      description: 'Delete the selected pages (select several in the page thumbnails with Ctrl or Shift)',
+    }),
+    cmd('reader.undoPages', 'Undo', Undo2, (d) => undoPages(d.id), {
+      enabled: () => canUndoPages(D()?.id),
+      shortcut: 'Ctrl+Z',
+      globalShortcut: false,
+      description: 'Undo the last page deletion (until the file is saved)',
+    }),
+    cmd('reader.unlock', 'Unlock PDF', LockOpen, (d) => unlockPdf(d.id), {
+      enabled: () => !!D()?.protection?.encrypted,
+      description: 'Remove the password or restrictions from this PDF (you need the password)',
+    }),
     cmd('reader.print', 'Print…', Printer, (d) => printPdf(d), { description: 'Print the PDF using the system print dialog' }),
     cmd('reader.properties', 'Document properties', Info, (d) => showProperties(d)),
   ];

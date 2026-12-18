@@ -83,6 +83,17 @@ export function createTauriPlatform(): Platform {
     takeLaunchFiles() {
       return invoke<string[]>('launch_files_take');
     },
+    onNativePinch(handler) {
+      let un: (() => void) | null = null;
+      let disposed = false;
+      listen<{ phase: 'begin' | 'change' | 'end'; scale: number; x: number; y: number }>('pinch', (e) => handler(e.payload))
+        .then((u) => (disposed ? u() : (un = u)))
+        .catch((e) => console.error(e));
+      return () => {
+        disposed = true;
+        un?.();
+      };
+    },
     onOpenFiles(handler) {
       const unlisteners: (() => void)[] = [];
       let disposed = false;

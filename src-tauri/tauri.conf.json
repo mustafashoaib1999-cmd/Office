@@ -39,12 +39,12 @@
     "license": "GPL-3.0-or-later",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "fileAssociations": [
-      { "ext": ["docx"], "name": "QalamOffice.Document", "description": "Document (.docx)", "role": "Editor", "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
-      { "ext": ["xlsx"], "name": "QalamOffice.Workbook", "description": "Spreadsheet (.xlsx)", "role": "Editor", "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+      { "ext": ["docx"], "name": "QalamOffice.Document", "description": "Document", "role": "Editor", "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+      { "ext": ["xlsx"], "name": "QalamOffice.Workbook", "description": "Spreadsheet", "role": "Editor", "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
       { "ext": ["csv"], "name": "QalamOffice.Csv", "description": "CSV file", "role": "Editor", "mimeType": "text/csv" },
       { "ext": ["pdf"], "name": "QalamOffice.Pdf", "description": "PDF document", "role": "Viewer", "mimeType": "application/pdf" }
     ],
-    "resources": { "icons/filetypes/": "filetypes/" },
+    "resources": { "icons/filetypes/": "filetypes/", "templates/": "templates/" },
     "linux": { "deb": { "depends": [] } },
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },

@@ -181,5 +181,14 @@ export function createMemoryPlatform(): MemoryPlatform {
       openHandlers.forEach((h) => h(paths));
     },
   };
+  // Browser preview tests only: files and launch arguments set before the app starts, to
+  // simulate opening a file from the file manager.
+  const seed = typeof window !== 'undefined' ? (window as unknown as { __tesseraSeed?: { files?: Record<string, number[]>; launch?: string[] } }).__tesseraSeed : undefined;
+  if (seed) {
+    for (const [path, bytes] of Object.entries(seed.files ?? {})) files.set(path, { data: new Uint8Array(bytes), modified: now() });
+    p.launchFiles = seed.launch ?? [];
+    // Let browser tests read back what was saved.
+    (window as unknown as { __tesseraFiles?: typeof files }).__tesseraFiles = files;
+  }
   return p;
 }

@@ -98,4 +98,6 @@ export interface Platform {
   takeLaunchFiles(): Promise<string[]>;
   /** Files handed over later: opened from the OS while running, or dropped on the window. */
   onOpenFiles(handler: (paths: string[]) => void): () => void;
+  /** Touchpad pinches the web view does not deliver itself (Linux / WebKitGTK). */
+  onNativePinch?(handler: (p: { phase: 'begin' | 'change' | 'end'; scale: number; x: number; y: number }) => void): () => void;
 }

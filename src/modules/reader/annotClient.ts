@@ -1,6 +1,7 @@
 // Runs annotation reading/writing in a worker (annotWorker.ts), falling back to the main thread
 // where workers can't start.
-import { extractAnnots, writeAnnots, type Annot, type Extracted } from './annotations';
+import { extractAnnots, removePages, writeAnnots, type Annot, type Extracted } from './annotations';
+import type { Protection } from './qpdf';
 
 let worker: Worker | null | undefined;
 let seq = 0;
@@ -30,7 +31,13 @@ function getWorker(): Worker | null {
   return worker;
 }
 
-function run<T>(msg: { op: 'extract'; bytes: Uint8Array } | { op: 'write'; bytes: Uint8Array; annots: Annot[] }, local: () => Promise<T>): Promise<T> {
+type Msg =
+  | { op: 'extract'; bytes: Uint8Array }
+  | { op: 'write'; bytes: Uint8Array; annots: Annot[] }
+  | { op: 'removePages'; bytes: Uint8Array; pages: number[] }
+  | { op: 'protection' | 'decrypt'; bytes: Uint8Array; password: string };
+
+function run<T>(msg: Msg, local: () => Promise<T>): Promise<T> {
   const w = getWorker();
   if (!w) return local();
   const id = ++seq;
@@ -47,3 +54,12 @@ export const extractAnnotsAsync = (bytes: Uint8Array): Promise<Extracted> =>
 
 export const writeAnnotsAsync = (bytes: Uint8Array, annots: Annot[]): Promise<Uint8Array> =>
   run({ op: 'write', bytes, annots }, () => writeAnnots(bytes, annots));
+
+export const removePagesAsync = (bytes: Uint8Array, pages: number[]): Promise<Uint8Array> =>
+  run({ op: 'removePages', bytes, pages }, () => removePages(bytes, pages));
+
+export const protectionAsync = (bytes: Uint8Array, password: string): Promise<Protection> =>
+  run({ op: 'protection', bytes, password }, async () => (await import('./qpdf')).protectionOf(bytes, password));
+
+export const decryptAsync = (bytes: Uint8Array, password: string): Promise<Uint8Array> =>
+  run({ op: 'decrypt', bytes, password }, async () => (await import('./qpdf')).decryptPdf(bytes, password));

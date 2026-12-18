@@ -4,7 +4,10 @@ pub mod commands;
 pub mod error;
 pub mod files;
 pub mod launch;
+#[cfg(target_os = "linux")]
+pub mod pinch;
 pub mod storage;
+pub mod templates;
 pub mod window;
 
 use commands::AppState;
@@ -37,10 +40,14 @@ pub fn run() {
             let db = storage::Storage::open(&data_dir.join("qalam.db"))
                 .map_err(|e| Box::<dyn std::error::Error>::from(e.to_string()))?;
             log::info!("data directory: {}", data_dir.display());
+            #[cfg(target_os = "linux")]
+            templates::install_for_user(&data_dir);
             app.manage(window::WindowState::new(&data_dir));
             app.manage(AppState { db: Mutex::new(db), data_dir });
             if let Some(win) = app.get_webview_window("main") {
                 window::place_and_show(&win);
+                #[cfg(target_os = "linux")]
+                pinch::install(&win);
                 let w = win.clone();
                 win.on_window_event(move |e| window::track(&w, e));
             }

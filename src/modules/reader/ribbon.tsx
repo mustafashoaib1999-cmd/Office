@@ -1,6 +1,6 @@
-import { Highlighter, Percent } from 'lucide-react';
-import { HIGHLIGHT_COLORS } from './annotations';
-import { useAnnotUi } from './annotActions';
+import { Highlighter, Palette, Percent } from 'lucide-react';
+import { annotsOf, HIGHLIGHT_COLORS } from './annotations';
+import { recolor, useAnnotUi } from './annotActions';
 import type { RibbonTab } from '../../components/Ribbon';
 import { activeReaderDoc, useReader, ZOOM_STEPS } from './session';
 
@@ -21,6 +21,41 @@ const highlightSplit = {
       checked: useAnnotUi.getState().color === c.value,
       onSelect: () => useAnnotUi.getState().set({ color: c.value, tool: 'highlight' }),
     })),
+};
+
+/** Change the colour of the selected highlight, or of every highlight when none is selected. */
+const recolorMenu = {
+  type: 'menu' as const,
+  label: 'Highlight colour',
+  icon: Palette,
+  size: 'large' as const,
+  disabled: () => {
+    const d = activeReaderDoc();
+    return !d || !annotsOf(d.id).some((a) => a.kind === 'highlight');
+  },
+  items: () => {
+    const d = activeReaderDoc();
+    if (!d) return [];
+    const open = useAnnotUi.getState().open;
+    const sel = open?.doc === d.id ? annotsOf(d.id).find((a) => a.id === open.id && a.kind === 'highlight') : undefined;
+    const targets = sel ? [sel] : annotsOf(d.id).filter((a) => a.kind === 'highlight');
+    return [
+      { label: sel ? 'Selected highlight:' : `All ${targets.length} highlights:`, disabled: true },
+      ...HIGHLIGHT_COLORS.map((c) => ({
+        label: c.name,
+        checked: targets.every((a) => a.color.toLowerCase() === c.value),
+        onSelect: () => recolor(d.id, targets.map((a) => a.id), c.value),
+      })),
+    ];
+  },
+};
+
+const saveGroup = {
+  label: 'Save',
+  items: [
+    { type: 'command' as const, id: 'file.save', size: 'large' as const },
+    { type: 'stack' as const, items: [{ type: 'command' as const, id: 'file.saveCopy', label: true }, { type: 'command' as const, id: 'file.saveAs', label: true }] },
+  ],
 };
 
 export function readerRibbon(): RibbonTab[] {
@@ -65,8 +100,24 @@ export function readerRibbon(): RibbonTab[] {
       label: 'Comment',
       groups: [
         { label: 'Tools', items: [{ type: 'command', id: 'reader.selectTool', size: 'large' }, highlightSplit, { type: 'command', id: 'reader.note', size: 'large' }] },
-        { label: 'Manage', items: [{ type: 'command', id: 'reader.clearAnnots', size: 'large' }] },
-        { label: 'Save', items: [{ type: 'command', id: 'file.save', size: 'large' }, { type: 'command', id: 'file.saveAs', size: 'large' }] },
+        {
+          label: 'Edit',
+          items: [
+            { type: 'command', id: 'reader.comments', size: 'large' },
+            recolorMenu,
+            { type: 'stack', items: [{ type: 'command', id: 'reader.removeHighlights', label: true }, { type: 'command', id: 'reader.clearAnnots', label: true }] },
+          ],
+        },
+        saveGroup,
+      ],
+    },
+    {
+      id: 'organize',
+      label: 'Organize',
+      groups: [
+        { label: 'Pages', items: [{ type: 'command', id: 'reader.deletePages', size: 'large' }, { type: 'command', id: 'reader.undoPages', size: 'large' }, { type: 'command', id: 'reader.thumbnails', size: 'large' }] },
+        { label: 'Protect', items: [{ type: 'command', id: 'reader.unlock', size: 'large' }] },
+        saveGroup,
       ],
     },
     {

@@ -7,11 +7,14 @@ import { registerReaderCommands } from './modules/reader/commands';
 import { registerGlobalCommands } from './app/globalCommands';
 import { registerDocsCommands } from './modules/docs/commands';
 import { handleGlobalKey } from './services/commands';
-import { installZoomInput } from './services/zoom';
+import { installZoomInput, nativePinch } from './services/zoom';
 import { closeAll, openHandedFiles, refreshRecents, refreshRecovery, startAutosave } from './services/documents';
 import { useSettings } from './state/settings';
 import { useWorkspace, activeDoc } from './state/workspace';
 import { platform } from './platform';
+import { basename } from './core/path';
+import { kindForPath } from './core/fileTypes';
+import { markSplashSeen } from './app/AppSplash';
 import { useUi, toast, errorMessage } from './state/ui';
 
 let started = false;
@@ -30,6 +33,7 @@ export async function bootstrap(): Promise<void> {
   registerReaderCommands();
 
   installZoomInput();
+  platform().onNativePinch?.(nativePinch);
   window.addEventListener('keydown', (e) => {
     // Dialogs and the command palette own the keyboard while open.
     const ui = useUi.getState();
@@ -48,6 +52,22 @@ export async function bootstrap(): Promise<void> {
     toast('error', 'Something went wrong', errorMessage(e.reason));
   });
 
+  // Files handed over by the OS at launch: ask for them first, so the app can go straight to
+  // them instead of showing Home (or other documents) while they load.
+  let launchFiles: string[] = [];
+  try {
+    launchFiles = await platform().takeLaunchFiles();
+  } catch (e) {
+    console.error('reading launch files failed', e);
+  }
+  if (launchFiles.length) {
+    for (const f of launchFiles) {
+      const k = kindForPath(f);
+      if (k) markSplashSeen(k);
+    }
+    useUi.setState({ launch: { name: basename(launchFiles[0]), kind: kindForPath(launchFiles[0]), count: launchFiles.length } });
+  }
+
   await useSettings.getState().load();
   await Promise.all([refreshRecents(), refreshRecovery()]);
   startAutosave();
@@ -57,9 +77,12 @@ export async function bootstrap(): Promise<void> {
   // Documents opened from Windows/Linux ("Open with", double-click) or dropped on the window.
   platform().onOpenFiles((paths) => void openHandedFiles(paths));
   try {
-    await openHandedFiles(await platform().takeLaunchFiles());
+    await openHandedFiles(launchFiles);
   } catch (e) {
     console.error('opening launch files failed', e);
+  } finally {
+    // Shows the document, or Home if none of the files could be opened (with a message).
+    useUi.setState({ launch: null });
   }
 
   // Window title follows the active document.

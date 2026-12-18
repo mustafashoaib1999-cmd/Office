@@ -20,6 +20,8 @@ export interface DocSession {
   lastRecoveryAt: number | null;
   readOnly: boolean;
   saving: boolean;
+  /** Modification time of the file when it was opened or last saved, to notice changes made by other apps. */
+  diskModified?: number;
 }
 
 interface WorkspaceState {

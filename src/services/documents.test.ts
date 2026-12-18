@@ -239,3 +239,46 @@ describe('document lifecycle', () => {
     expect(useWorkspace.getState().docs).toHaveLength(1);
   });
 });
+
+describe('Save a Copy and overwrite checks', () => {
+  beforeEach(() => {
+    clearAdapters();
+    registerAdapter(docsAdapter);
+  });
+
+  it('writes a copy and leaves the open document and its file alone', async () => {
+    mem().files.set('/docs/orig.html', { data: new TextEncoder().encode('<p>original</p>'), modified: 1 });
+    const s = (await openPath('/docs/orig.html'))!;
+    getEditor(s.id)!.commands.setContent('<p>changed</p>');
+    useWorkspace.getState().markEdited(s.id);
+    mem().queueDialog('/docs/orig.html');
+    expect(await saveDoc(s.id, { copy: true })).toBe(false); // a copy can't replace its own original
+    mem().queueDialog('/docs/copy.html');
+    expect(await saveDoc(s.id, { copy: true })).toBe(true);
+    expect(text('/docs/copy.html')).toContain('changed');
+    expect(text('/docs/orig.html')).toBe('<p>original</p>');
+    expect(getDoc(s.id)).toMatchObject({ path: '/docs/orig.html', dirty: true });
+  });
+
+  it('asks before replacing a file another app changed', async () => {
+    mem().files.set('/docs/shared.html', { data: new TextEncoder().encode('<p>a</p>'), modified: 1 });
+    const s = (await openPath('/docs/shared.html'))!;
+    getEditor(s.id)!.commands.setContent('<p>mine</p>');
+    useWorkspace.getState().markEdited(s.id);
+    mem().files.set('/docs/shared.html', { data: new TextEncoder().encode('<p>theirs</p>'), modified: 99 });
+    // Auto-save never overwrites it.
+    expect(await saveDoc(s.id, { silent: true })).toBe(false);
+    const saving = saveDoc(s.id);
+    await answer('Cancel');
+    expect(await saving).toBe(false);
+    expect(text('/docs/shared.html')).toBe('<p>theirs</p>');
+    const again = saveDoc(s.id);
+    await answer('ok') // "Replace";
+    expect(await again).toBe(true);
+    expect(text('/docs/shared.html')).toContain('mine');
+    // Saved: no warning next time.
+    getEditor(s.id)!.commands.setContent('<p>mine 2</p>');
+    useWorkspace.getState().markEdited(s.id);
+    expect(await saveDoc(s.id, { silent: true })).toBe(true);
+  });
+});

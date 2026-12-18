@@ -15,6 +15,13 @@ export interface ModuleAdapter {
   /** Lossless snapshot used for crash recovery (may differ from the user's format). */
   snapshot(id: string): { format: string; data: Uint8Array };
   dispose(id: string): void;
+  /** The bytes from the last serialize() are now the file on disk (not called for copies). */
+  saved?(id: string, data: Uint8Array): void;
+  /**
+   * Before saving over the original file: a warning about changes that can't be taken back
+   * (for example deleted pages), or null. Auto-save never overwrites a file when there is one.
+   */
+  overwriteWarning?(id: string): string | null;
   /** Return keyboard focus to the document (after a dialog closes). */
   focus?(id: string): void;
 }

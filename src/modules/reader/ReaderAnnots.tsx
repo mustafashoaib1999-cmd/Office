@@ -1,37 +1,42 @@
 /** On-page highlights, sticky notes and their small editors, for the PDF viewer. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Highlighter, MessageSquarePlus, StickyNote, Trash2, X } from 'lucide-react';
-import { HIGHLIGHT_COLORS, useAnnots, type Annot } from './annotations';
-import { deleteAnnot, highlightSelection, patchAnnot, toScreen, useAnnotUi } from './annotActions';
+import { Copy, CornerDownLeft, Highlighter, MessageSquarePlus, Shapes, StickyNote, Trash2, X } from 'lucide-react';
+import { HIGHLIGHT_COLORS, MARKUP_LABELS, OTHER_LABELS, useAnnots, type Annot } from './annotations';
+import { deleteAnnot, highlightSelection, patchAnnot, replyTo, toScreen, useAnnotUi } from './annotActions';
 import type { ReaderDoc } from './session';
 
 const NONE: Annot[] = [];
 const usePageAnnots = (docId: string, page: number) =>
   useAnnots((s) => s.byDoc[docId] ?? NONE).filter((a) => a.page === page);
 
-/** Coloured highlight rectangles. Sits between the page image and the text layer. */
+/** Coloured highlights, underlines and strikethroughs. Sits between the page image and the text layer. */
 export function HighlightLayer({ d, index, zoom, rotation }: { d: ReaderDoc; index: number; zoom: number; rotation: number }) {
   const list = usePageAnnots(d.id, index);
   const open = useAnnotUi((s) => s.open);
   return (
     <div className="annot-hl-layer" aria-hidden="true">
-      {list.map((a) =>
-        a.kind === 'highlight'
-          ? a.rects?.map((r, i) => {
-              const s = toScreen(d, index, r, zoom, rotation);
-              if (!s) return null;
-              const sel = open?.id === a.id;
-              return (
-                <div
-                  key={`${a.id}-${i}`}
-                  className={`annot-hl${sel ? ' selected' : ''}`}
-                  style={{ left: s[0], top: s[1], width: s[2], height: s[3], background: a.color }}
-                />
-              );
-            })
-          : null,
-      )}
+      {list.map((a) => {
+        const sel = open?.id === a.id;
+        if (a.kind === 'other') {
+          // Drawn by pdf.js; outline it when it is selected.
+          const s = sel && a.rect ? toScreen(d, index, a.rect, zoom, rotation) : null;
+          return s ? <div key={a.id} className="annot-other-box" style={{ left: s[0], top: s[1], width: s[2], height: s[3] }} /> : null;
+        }
+        if (a.kind !== 'highlight') return null;
+        const style = a.style ?? 'Highlight';
+        return a.rects?.map((r, i) => {
+          const s = toScreen(d, index, r, zoom, rotation);
+          if (!s) return null;
+          return (
+            <div
+              key={`${a.id}-${i}`}
+              className={`annot-hl ${style.toLowerCase()}${sel ? ' selected' : ''}`}
+              style={{ left: s[0], top: s[1], width: s[2], height: s[3], ['--c' as string]: a.color, opacity: a.opacity }}
+            />
+          );
+        });
+      })}
     </div>
   );
 }
@@ -44,7 +49,8 @@ export function NoteLayer({ d, index, zoom, rotation }: { d: ReaderDoc; index: n
   return (
     <div className="annot-note-layer">
       {list.map((a) => {
-        if (a.kind !== 'note' || a.x == null || a.y == null) return null;
+        // Replies are shown in the thread of the annotation they answer.
+        if (a.kind !== 'note' || a.replyTo || a.x == null || a.y == null) return null;
         const s = toScreen(d, index, [a.x, a.y, a.x, a.y], zoom, rotation);
         if (!s) return null;
         return (
@@ -69,12 +75,21 @@ export function NoteLayer({ d, index, zoom, rotation }: { d: ReaderDoc; index: n
   );
 }
 
-/** Pop-up for the selected highlight or note: colours, comment text, delete. */
+/** Short name of an annotation for titles and lists. */
+export function annotLabel(a: Annot): string {
+  if (a.kind === 'note') return a.replyTo ? 'Reply' : 'Note';
+  if (a.kind === 'highlight') return MARKUP_LABELS[a.style ?? 'Highlight'];
+  return OTHER_LABELS[a.subtype ?? ''] ?? a.subtype ?? 'Annotation';
+}
+
+/** Pop-up for the selected annotation: colours, comment text, replies, delete. */
 function AnnotEditor({ d, a, index, zoom, rotation }: { d: ReaderDoc; a: Annot; index: number; zoom: number; rotation: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [showText, setShowText] = useState(a.kind === 'note' || !!a.text);
+  const [reply, setReply] = useState('');
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const anchor = a.kind === 'note' ? [a.x!, a.y!, a.x!, a.y!] : a.rects![a.rects!.length - 1];
+  const replies = useAnnots((s) => s.byDoc[d.id] ?? NONE).filter((r) => r.replyTo === a.id);
+  const anchor = a.kind === 'note' ? [a.x!, a.y!, a.x!, a.y!] : a.kind === 'other' ? a.rect! : a.rects![a.rects!.length - 1];
   const s = toScreen(d, index, anchor, zoom, rotation);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
@@ -92,14 +107,14 @@ function AnnotEditor({ d, a, index, zoom, rotation }: { d: ReaderDoc; a: Annot; 
 
   // Focus the text box once the pop-up is in place (after the click that opened it has finished).
   useEffect(() => {
-    if (!pos || !showText) return;
+    if (!pos || !showText || a.kind !== 'note') return;
     const t = setTimeout(() => textRef.current?.focus({ preventScroll: true }), 0);
     return () => clearTimeout(t);
   }, [!!pos, showText]);
 
   const close = () => {
     // A note left empty is removed, like closing an empty sticky note.
-    if (a.kind === 'note' && !a.text.trim()) deleteAnnot(d.id, a.id);
+    if (a.kind === 'note' && !a.text.trim() && !replies.length) deleteAnnot(d.id, a.id);
     useAnnotUi.getState().set({ open: null });
   };
   useEffect(() => {
@@ -107,7 +122,7 @@ function AnnotEditor({ d, a, index, zoom, rotation }: { d: ReaderDoc; a: Annot; 
       if (e.key === 'Escape') {
         e.preventDefault();
         close();
-      } else if (e.key === 'Delete' && !(e.target as HTMLElement).closest('textarea')) {
+      } else if (e.key === 'Delete' && !(e.target as HTMLElement).closest('textarea, input')) {
         e.preventDefault();
         deleteAnnot(d.id, a.id);
       }
@@ -117,34 +132,41 @@ function AnnotEditor({ d, a, index, zoom, rotation }: { d: ReaderDoc; a: Annot; 
   });
 
   const colors = a.kind === 'note' ? [{ name: 'Yellow', value: '#ffd84d' }, ...HIGHLIGHT_COLORS.slice(1)] : HIGHLIGHT_COLORS;
+  const Icon = a.kind === 'note' ? StickyNote : a.kind === 'other' ? Shapes : Highlighter;
+  const sendReply = () => {
+    replyTo(d.id, a, reply);
+    setReply('');
+  };
   return (
     <div
       ref={ref}
       className={`annot-pop anim-pop ${a.kind}`}
       style={pos ?? { visibility: 'hidden' }}
       role="dialog"
-      aria-label={a.kind === 'note' ? 'Note' : 'Highlight'}
+      aria-label={annotLabel(a)}
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
       <div className="annot-pop-bar">
         <span className="annot-pop-title">
-          {a.kind === 'note' ? <StickyNote size={14} /> : <Highlighter size={14} />}
-          {a.kind === 'note' ? 'Note' : 'Highlight'}
+          <Icon size={14} />
+          {annotLabel(a)}
         </span>
-        <span className="annot-swatches" role="group" aria-label="Colour">
-          {colors.map((c) => (
-            <button
-              key={c.value}
-              className={`annot-swatch${a.color.toLowerCase() === c.value ? ' on' : ''}`}
-              style={{ background: c.value }}
-              title={c.name}
-              aria-label={c.name}
-              onClick={() => patchAnnot(d.id, a.id, { color: c.value })}
-            />
-          ))}
-        </span>
-        {a.kind === 'highlight' && !showText && (
+        {a.kind !== 'other' && (
+          <span className="annot-swatches" role="group" aria-label="Colour">
+            {colors.map((c) => (
+              <button
+                key={c.value}
+                className={`annot-swatch${a.color.toLowerCase() === c.value ? ' on' : ''}`}
+                style={{ background: c.value }}
+                title={c.name}
+                aria-label={c.name}
+                onClick={() => patchAnnot(d.id, a.id, { color: c.value })}
+              />
+            ))}
+          </span>
+        )}
+        {a.kind !== 'note' && !showText && (
           <button className="icon-btn" title="Add a comment" aria-label="Add a comment" onClick={() => setShowText(true)}>
             <MessageSquarePlus size={15} />
           </button>
@@ -156,6 +178,12 @@ function AnnotEditor({ d, a, index, zoom, rotation }: { d: ReaderDoc; a: Annot; 
           <X size={15} />
         </button>
       </div>
+      {(a.author || a.created) && (
+        <div className="annot-meta">
+          {a.author && <span>{a.author}</span>}
+          {pdfDate(a.created) && <span>{pdfDate(a.created)}</span>}
+        </div>
+      )}
       {showText && (
         <textarea
           ref={textRef}
@@ -166,8 +194,53 @@ function AnnotEditor({ d, a, index, zoom, rotation }: { d: ReaderDoc; a: Annot; 
           onChange={(e) => patchAnnot(d.id, a.id, { text: e.target.value })}
         />
       )}
+      {replies.length > 0 && (
+        <ul className="annot-replies" aria-label="Replies">
+          {replies.map((r) => (
+            <li key={r.id}>
+              <div className="annot-meta">
+                <span>{r.author ?? 'You'}</span>
+                {r.state && <span className="annot-state">{r.state}</span>}
+                <button className="icon-btn" title="Delete reply" aria-label="Delete reply" onClick={() => deleteAnnot(d.id, r.id)}>
+                  <Trash2 size={13} />
+                </button>
+              </div>
+              <textarea className="annot-text reply" dir="auto" value={r.text} aria-label="Reply" onChange={(e) => patchAnnot(d.id, r.id, { text: e.target.value })} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {(a.text || replies.length > 0 || a.kind === 'other') && (
+        <div className="annot-reply-row">
+          <input
+            className="annot-reply-input"
+            placeholder="Reply…"
+            value={reply}
+            dir="auto"
+            aria-label="Reply"
+            onChange={(e) => setReply(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                sendReply();
+              }
+            }}
+          />
+          <button className="icon-btn" title="Send reply (Enter)" aria-label="Send reply" disabled={!reply.trim()} onClick={sendReply}>
+            <CornerDownLeft size={15} />
+          </button>
+        </div>
+      )}
+      {a.kind === 'other' && <div className="annot-hint">Made in another PDF app. You can comment on it or delete it; its colour and shape can't be changed here.</div>}
     </div>
   );
+}
+
+/** A PDF date ("D:20240102030405Z…") as a local date, or '' when there is none. */
+export function pdfDate(v: string | undefined): string {
+  const m = /^(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?/.exec(v ?? '');
+  if (!m) return '';
+  return new Date(+m[1], +(m[2] ?? 1) - 1, +(m[3] ?? 1), +(m[4] ?? 0), +(m[5] ?? 0)).toLocaleDateString();
 }
 
 /** Floating bar shown over a text selection: highlight in a colour, or copy. */

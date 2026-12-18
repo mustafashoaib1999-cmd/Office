@@ -1,9 +1,12 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { registerZoom } from '../../services/zoom';
 import { useShallow } from 'zustand/react/shallow';
-import { ChevronDown, ChevronUp, FolderOpen, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, FolderOpen, Lock, Trash2, X } from 'lucide-react';
+import { unlockPdf } from './unlock';
+import { openContextMenu, type MenuItem } from '../../components/Menu';
+import { canUndoPages, deletePages, undoPages } from './pageActions';
 import { AppIcon } from '../../components/AppIcon';
-import { RenderingCancelledException, TextLayer, type RenderTask } from 'pdfjs-dist';
+import { AnnotationMode, RenderingCancelledException, TextLayer, type PageViewport, type RenderTask } from 'pdfjs-dist';
 import { Ribbon } from '../../components/Ribbon';
 import { DocTabs } from '../../app/DocTabs';
 import { StatusBar } from '../../app/StatusBar';
@@ -14,8 +17,9 @@ import { dirname } from '../../core/path';
 import { toast } from '../../state/ui';
 import { readerRibbon } from './ribbon';
 import { HighlightLayer, NoteLayer, SelectionBar } from './ReaderAnnots';
-import { addNote, highlightSelection, toScreen, useAnnotUi } from './annotActions';
-import { annotsOf, useAnnots } from './annotations';
+import { ReaderComments } from './ReaderComments';
+import { addNote, highlightSelection, syncHidden, toScreen, useAnnotUi } from './annotActions';
+import { annotsOf, drawAnnots, useAnnots } from './annotations';
 import { scrollBehavior } from '../../services/motion';
 import { fitZoom, matchPieces, type Match } from './pdf';
 import {
@@ -28,6 +32,18 @@ export function ReaderWorkspace() {
   const tabs = useMemo(() => readerRibbon(), []);
   const d = getReaderDoc(activeId);
   const v = useReader((s) => (activeId ? s.views[activeId] : undefined));
+  // Ctrl+Z undoes a page deletion (text boxes keep their own undo).
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z' || e.defaultPrevented) return;
+      if ((e.target as HTMLElement | null)?.closest?.('input, textarea, [contenteditable="true"], .modal')) return;
+      if (!activeId || !canUndoPages(activeId)) return;
+      e.preventDefault();
+      void undoPages(activeId);
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [activeId]);
   // Re-render the ribbon when the annotation tool, colour or count changes.
   useAnnotUi((s) => `${s.tool}:${s.color}`);
   useAnnots((s) => (activeId ? s.byDoc[activeId]?.length ?? 0 : 0));
@@ -41,12 +57,35 @@ export function ReaderWorkspace() {
             {v.thumbs && <Thumbnails d={d} v={v} key={`t-${d.id}`} />}
             <Pages d={d} v={v} key={d.id} />
             {v.find.open && <ReaderFind d={d} v={v} key={`f-${d.id}`} />}
+            {v.comments && <ReaderComments d={d} key={`c-${d.id}`} />}
+            {d.protection?.encrypted && <ProtectedBar d={d} key={`p-${d.id}-${v.rev}`} />}
           </div>
           <ReaderStatus d={d} v={v} />
         </>
       ) : (
         <ReaderStart />
       )}
+    </div>
+  );
+}
+
+/** Notice for encrypted PDFs: what is protected, and the way to unlock it. */
+function ProtectedBar({ d }: { d: ReaderDoc }) {
+  const [hidden, setHidden] = useState(false);
+  if (hidden) return null;
+  const how = d.password !== undefined ? 'opened with a password' : d.protection?.restricted ? 'restricted by its author' : 'encrypted';
+  return (
+    <div className="reader-protected anim-pop" role="status">
+      <Lock size={14} />
+      <span>
+        This PDF is {how}. You can read it, but not change it.
+      </span>
+      <button className="btn" onClick={() => void unlockPdf(d.id)}>
+        Unlock…
+      </button>
+      <button className="icon-btn" aria-label="Hide" title="Hide" onClick={() => setHidden(true)}>
+        <X size={14} />
+      </button>
     </div>
   );
 }
@@ -246,16 +285,18 @@ function Pages({ d, v }: { d: ReaderDoc; v: ReaderView }) {
           return;
         }
         if (!window.getSelection()?.isCollapsed) return;
-        // Clicking a highlight selects it (colour, comment, delete).
-        const hit = annotsOf(d.id).find(
-          (a) =>
-            a.page === page &&
-            a.kind === 'highlight' &&
-            a.rects?.some((r) => {
-              const s = toScreen(d, page, r, zoom, v.rotation);
-              return !!s && x >= s[0] && x <= s[0] + s[2] && y >= s[1] - 1 && y <= s[1] + s[3] + 1;
-            }),
-        );
+        // Clicking a highlight selects it (colour, comment, delete); then other tools' shapes.
+        const inside = (r: number[], pad: number) => {
+          const s = toScreen(d, page, r, zoom, v.rotation);
+          return !!s && x >= s[0] - pad && x <= s[0] + s[2] + pad && y >= s[1] - pad && y <= s[1] + s[3] + pad;
+        };
+        const onPage = annotsOf(d.id).filter((a) => a.page === page);
+        const hit =
+          onPage.find((a) => a.kind === 'highlight' && a.rects?.some((r) => inside(r, 1))) ??
+          // The smallest shape under the pointer, so one inside another can be picked.
+          onPage
+            .filter((a) => a.kind === 'other' && a.rect && inside(a.rect, 2))
+            .sort((a, b) => (a.rect![2] - a.rect![0]) * (a.rect![3] - a.rect![1]) - (b.rect![2] - b.rect![0]) * (b.rect![3] - b.rect![1]))[0];
         if (hit) useAnnotUi.getState().set({ open: { doc: d.id, id: hit.id } });
       }}
     >
@@ -298,6 +339,29 @@ const PdfPage = memo(function PdfPage({ d, index, zoom, rotation, top, left, w, 
   const [rendered, setRendered] = useState(false);
   const [textVersion, setTextVersion] = useState(0);
   const [failed, setFailed] = useState(false);
+  /** The page as pdf.js drew it, before highlights; kept so highlights can be redrawn cheaply. */
+  const clean = useRef<{ c: HTMLCanvasElement; vp: PageViewport; ratio: number } | null>(null);
+
+  // Highlights are painted into the page image with "multiply" blending, like a marker pen.
+  // (CSS mix-blend-mode over the canvas is not reliable in WebKitGTK, where the text came out
+  // washed over instead of showing through.) The DOM layer above only outlines the selected one.
+  const marks = useAnnots((s) => s.byDoc[d.id]);
+  const paint = useCallback(() => {
+    const cl = clean.current;
+    const canvas = canvasRef.current;
+    if (!cl || !canvas) return;
+    const ctx = canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(cl.c, 0, 0);
+    const list = annotsOf(d.id).filter((a) => a.page === index && a.kind === 'highlight');
+    if (list.length)
+      drawAnnots(ctx, list, (r) => {
+        const [x1, y1] = cl.vp.convertToViewportPoint(r[0], r[1]) as number[];
+        const [x2, y2] = cl.vp.convertToViewportPoint(r[2], r[3]) as number[];
+        return [x1 * cl.ratio, y1 * cl.ratio, x2 * cl.ratio, y2 * cl.ratio];
+      });
+  }, [d.id, index]);
+  useEffect(paint, [paint, marks]);
 
   // Render after a short pause so that fast scrolling and zooming stay smooth.
   useEffect(() => {
@@ -317,12 +381,14 @@ const PdfPage = memo(function PdfPage({ d, index, zoom, rotation, top, left, w, 
         const off = document.createElement('canvas');
         off.width = Math.max(1, Math.floor(viewport.width * ratio));
         off.height = Math.max(1, Math.floor(viewport.height * ratio));
-        task = page.render({ canvas: off, canvasContext: off.getContext('2d')!, viewport, transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : undefined });
+        syncHidden(d);
+        task = page.render({ canvas: off, canvasContext: off.getContext('2d')!, viewport, transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : undefined, annotationMode: AnnotationMode.ENABLE_STORAGE });
         await task.promise;
         if (cancelled) return;
         canvas.width = off.width;
         canvas.height = off.height;
-        canvas.getContext('2d')!.drawImage(off, 0, 0);
+        clean.current = { c: off, vp: viewport, ratio: off.width / viewport.width };
+        paint();
         setRendered(true);
 
         const text = textRef.current!;
@@ -427,7 +493,7 @@ function Thumbnails({ d, v }: { d: ReaderDoc; v: ReaderView }) {
     );
     root.querySelectorAll('.thumb').forEach((t) => io.observe(t));
     return () => io.disconnect();
-  }, [d]);
+  }, [d, d.sizes.length, v.rev]);
 
   // Keep the current page's thumbnail in view.
   useEffect(() => {
@@ -435,8 +501,61 @@ function Thumbnails({ d, v }: { d: ReaderDoc; v: ReaderView }) {
     el?.scrollIntoView({ block: 'nearest' });
   }, [v.page]);
 
+  // Click: go to the page. Ctrl+click: add/remove from the selection. Shift+click: select a range.
+  const anchorSel = useRef(v.page);
+  const select = (i: number, e: React.MouseEvent | React.KeyboardEvent) => {
+    const cur = v.selPages;
+    let next: number[];
+    if (e.shiftKey) {
+      const a = anchorSel.current;
+      next = Array.from({ length: Math.abs(i - a) + 1 }, (_, k) => Math.min(a, i) + k);
+      if (e.ctrlKey || e.metaKey) next = [...new Set([...cur, ...next])];
+    } else if (e.ctrlKey || e.metaKey) {
+      next = cur.includes(i) ? cur.filter((p) => p !== i) : [...cur, i];
+      anchorSel.current = i;
+    } else {
+      next = [i];
+      anchorSel.current = i;
+    }
+    useReader.getState().patch(d.id, { selPages: [...new Set(next)].sort((x, y) => x - y) });
+    if (!e.shiftKey && !(e.ctrlKey || e.metaKey)) goToPage(d.id, i);
+  };
+  const selected = (i: number) => v.selPages.length > 1 && v.selPages.includes(i);
+  const menu = (i: number): MenuItem[] => {
+    const pages = v.selPages.includes(i) ? v.selPages : [i];
+    return [
+      { label: pages.length === 1 ? `Delete page ${i + 1}` : `Delete ${pages.length} pages`, icon: Trash2, danger: true, onSelect: () => void deletePages(d.id, pages) },
+      { separator: true },
+      { label: 'Select all pages', onSelect: () => useReader.getState().patch(d.id, { selPages: d.sizes.map((_, k) => k) }) },
+      { label: 'Clear selection', disabled: !v.selPages.length, onSelect: () => useReader.getState().patch(d.id, { selPages: [] }) },
+    ];
+  };
+
   return (
-    <nav className={`reader-thumbs${narrow ? ' narrow' : ''}`} ref={list} aria-label="Pages">
+    <nav
+      className={`reader-thumbs${narrow ? ' narrow' : ''}`}
+      ref={list}
+      aria-label="Pages"
+      onKeyDown={(e) => {
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          void deletePages(d.id, v.selPages.length ? v.selPages : [v.page]);
+        } else if (e.key === 'Escape' && v.selPages.length) {
+          useReader.getState().patch(d.id, { selPages: [] });
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+          e.preventDefault();
+          useReader.getState().patch(d.id, { selPages: d.sizes.map((_, k) => k) });
+        }
+      }}
+    >
+      {v.selPages.length > 1 && (
+        <div className="thumbs-selbar anim-pop" role="status">
+          <span>{v.selPages.length} selected</span>
+          <button className="icon-btn" title="Delete selected pages (Del)" aria-label="Delete selected pages" onClick={() => void deletePages(d.id, v.selPages)}>
+            <Trash2 size={15} />
+          </button>
+        </div>
+      )}
       {d.sizes.map((s, i) => {
         const tw = narrow ? 64 : 112;
         const swap = v.rotation % 180 !== 0;
@@ -445,13 +564,15 @@ function Thumbnails({ d, v }: { d: ReaderDoc; v: ReaderView }) {
           <button
             key={i}
             data-i={i}
-            className={`thumb${v.page === i ? ' current' : ''}`}
-            onClick={() => goToPage(d.id, i)}
-            aria-label={`Go to page ${i + 1}`}
+            className={`thumb${v.page === i ? ' current' : ''}${selected(i) ? ' selected' : ''}`}
+            onClick={(e) => select(i, e)}
+            onContextMenu={(e) => openContextMenu(e, menu(i))}
+            aria-label={`Page ${i + 1}`}
             aria-current={v.page === i ? 'page' : undefined}
+            aria-pressed={selected(i)}
           >
             <span className="thumb-img" style={{ width: tw, height: th }}>
-              {visible.has(i) && <Thumb d={d} index={i} width={tw} rotation={v.rotation} />}
+              {visible.has(i) && <Thumb d={d} index={i} width={tw} rotation={v.rotation} rev={v.rev} />}
             </span>
             <span className="thumb-n">{i + 1}</span>
           </button>
@@ -461,7 +582,7 @@ function Thumbnails({ d, v }: { d: ReaderDoc; v: ReaderView }) {
   );
 }
 
-const Thumb = memo(function Thumb({ d, index, width, rotation }: { d: ReaderDoc; index: number; width: number; rotation: number }) {
+const Thumb = memo(function Thumb({ d, index, width, rotation, rev }: { d: ReaderDoc; index: number; width: number; rotation: number; rev: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let task: RenderTask | null = null;
@@ -477,7 +598,8 @@ const Thumb = memo(function Thumb({ d, index, width, rotation }: { d: ReaderDoc;
         const c = ref.current!;
         c.width = Math.floor(viewport.width);
         c.height = Math.floor(viewport.height);
-        task = page.render({ canvas: c, canvasContext: c.getContext('2d')!, viewport });
+        syncHidden(d);
+        task = page.render({ canvas: c, canvasContext: c.getContext('2d')!, viewport, annotationMode: AnnotationMode.ENABLE_STORAGE });
         await task.promise;
       } catch (e) {
         if (!(e instanceof RenderingCancelledException)) console.error(e);
@@ -487,7 +609,7 @@ const Thumb = memo(function Thumb({ d, index, width, rotation }: { d: ReaderDoc;
       cancelled = true;
       task?.cancel();
     };
-  }, [d, index, width, rotation]);
+  }, [d, index, width, rotation, rev]);
   return <canvas ref={ref} style={{ width: '100%', height: '100%' }} />;
 });
 

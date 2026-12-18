@@ -2,7 +2,7 @@
   "name": "qalam-office",
   "private": true,
   "version": "0.1.2",
-  "description": "Qalam Office — free offline desktop suite: Docs, Grid and Reader",
+  "description": "Qalam Office \u2014 free offline desktop suite: Docs, Grid and Reader",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -17,9 +17,11 @@
     "test:e2e:ui": "node e2e/qa-layout.mjs && node e2e/qa-zoom.mjs",
     "tauri": "tauri",
     "app:dev": "tauri dev",
-    "app:build": "tauri build"
+    "app:build": "tauri build",
+    "test:e2e:pdf": "node e2e/qa-annot.mjs && node e2e/qa-pdfedit.mjs && node e2e/qa-launch.mjs"
   },
   "dependencies": {
+    "@neslinesli93/qpdf-wasm": "0.3.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tiptap/extension-highlight": "^3.35.2",

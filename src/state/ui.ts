@@ -1,3 +1,4 @@
+import type { DocKind } from '../core/fileTypes';
 import { create } from 'zustand';
 import type { ReactNode } from 'react';
 
@@ -34,6 +35,9 @@ interface UiState {
   dialogs: DialogRequest[];
   paletteOpen: boolean;
   backstageOpen: boolean;
+  /** Set while documents handed over at start-up ("Open with", double-click) are loading:
+   *  the app shows only a short "Opening…" screen instead of Home or older documents. */
+  launch: { name: string; kind: DocKind | null; count: number } | null;
   setPalette(open: boolean): void;
   setBackstage(open: boolean): void;
 }
@@ -43,6 +47,7 @@ export const useUi = create<UiState>((set) => ({
   dialogs: [],
   paletteOpen: false,
   backstageOpen: false,
+  launch: null,
   setPalette: (paletteOpen) => set({ paletteOpen }),
   setBackstage: (backstageOpen) => set({ backstageOpen }),
 }));

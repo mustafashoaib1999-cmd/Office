@@ -15,6 +15,8 @@ import { useWorkspace } from '../state/workspace';
 import { useSettings } from '../state/settings';
 import { useTheme } from './useTheme';
 import { AppSplash } from './AppSplash';
+import { AppIcon } from '../components/AppIcon';
+import { useUi } from '../state/ui';
 
 const APP_COLOR: Record<string, string> = {
   home: 'var(--brand)',
@@ -27,6 +29,7 @@ const APP_COLOR: Record<string, string> = {
 export function App() {
   const module = useWorkspace((s) => s.module);
   const loaded = useSettings((s) => s.loaded);
+  const launch = useUi((s) => s.launch);
   const docs = useWorkspace((s) => s.docs);
   // While a document is open in its module the start pane hides, like a desktop office editor.
   const editing = useWorkspace((s) => (s.module === 'docs' || s.module === 'grid' || s.module === 'reader') && !!s.activeByKind[s.module]);
@@ -37,6 +40,25 @@ export function App() {
     const dirty = docs.some((d) => d.dirty);
     (window as unknown as { __tesseraDirty?: boolean }).__tesseraDirty = dirty;
   }, [docs]);
+
+  if (launch) {
+    // Opened from the OS with a file: show only that file loading, never Home or older documents.
+    // Dialogs stay available (a PDF password, a read error).
+    return (
+      <div className="launch-screen" style={{ '--app': launch.kind ? APP_COLOR[launch.kind] : 'var(--brand)' } as React.CSSProperties}>
+        <div className="splash" role="status" aria-live="polite">
+          {launch.kind ? <AppIcon kind={launch.kind} size={56} /> : <img src="/logo.svg" alt="" width={56} height={56} />}
+          <div className="launch-name">
+            Opening {launch.name}
+            {launch.count > 1 ? ` and ${launch.count - 1} more` : ''}
+          </div>
+          <div className="splash-bar launch-bar" />
+        </div>
+        <DialogHost />
+        <ToastHost />
+      </div>
+    );
+  }
 
   if (!loaded) {
     return (

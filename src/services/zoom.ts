@@ -165,7 +165,7 @@ function onKey(e: KeyboardEvent) {
   else zoomStep(dir, undefined, t);
 }
 
-// Safari/WebKit (Linux WebKitGTK) reports pinch as gesture events instead of ctrl+wheel.
+// Safari/WebKit on Apple systems reports pinch as gesture events instead of ctrl+wheel.
 let gestureBase = 0;
 function onGestureStart(e: Event) {
   const t = active();
@@ -179,6 +179,21 @@ function onGestureChange(e: Event) {
   if (!t || !gestureBase || !g.scale) return;
   e.preventDefault();
   apply(t, gestureBase * g.scale, g.clientX != null ? { x: g.clientX, y: g.clientY ?? 0 } : undefined);
+}
+
+/**
+ * Pinch reported by the native side (Linux: a GTK gesture on the web view, see pinch.rs).
+ * `scale` is relative to the start of the gesture; x/y are window coordinates.
+ */
+let nativeBase = 0;
+export function nativePinch(p: { phase: 'begin' | 'change' | 'end'; scale: number; x: number; y: number }): void {
+  const t = active();
+  if (p.phase === 'end' || !t) {
+    nativeBase = 0;
+    return;
+  }
+  if (p.phase === 'begin' || !nativeBase) nativeBase = t.get();
+  if (p.phase === 'change' && p.scale > 0) apply(t, nativeBase * p.scale, { x: p.x, y: p.y });
 }
 
 let installed = false;

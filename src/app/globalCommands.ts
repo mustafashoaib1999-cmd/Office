@@ -1,7 +1,7 @@
 import {
   FilePlus2, FolderOpen, Save, SaveAll, X, Printer, PenLine, Home, FileText, Sheet, FileType2, Settings as Cog,
   Search, PanelTopClose, SunMoon, Keyboard, Info, ArrowRightLeft,
-} from 'lucide-react';
+ CopyPlus } from 'lucide-react';
 import { registerCommands, runCommand, type Command } from '../services/commands';
 import { closeDoc, newDocument, openWithDialog, renameDoc, saveDoc } from '../services/documents';
 import { activeDoc, useWorkspace, type ModuleId } from '../state/workspace';
@@ -63,6 +63,16 @@ export function registerGlobalCommands(): () => void {
         useUi.getState().setBackstage(false);
         const d = activeDoc();
         return d && saveDoc(d.id, { saveAs: true });
+      },
+    },
+    {
+      id: 'file.saveCopy', label: 'Save a Copy…', category: 'File', icon: CopyPlus,
+      description: 'Save the document with your changes to a new file. The original file stays as it is.',
+      enabled: () => !!activeDoc(),
+      run: () => {
+        useUi.getState().setBackstage(false);
+        const d = activeDoc();
+        return d && saveDoc(d.id, { copy: true });
       },
     },
     {

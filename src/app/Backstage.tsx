@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useExit } from '../hooks/useExit';
-import { ArrowLeft, Info, FilePlus2, FolderOpen, Save, SaveAll, PenLine, Printer, X, Settings as Cog, FileText, Sheet } from 'lucide-react';
+import { ArrowLeft, Info, FilePlus2, FolderOpen, Save, SaveAll, PenLine, Printer, X, Settings as Cog, FileText, Sheet, CopyPlus } from 'lucide-react';
 import { useUi } from '../state/ui';
 import { useActiveDoc, useWorkspace } from '../state/workspace';
 import { runCommand, getCommand, isEnabled } from '../services/commands';
@@ -56,6 +56,7 @@ function BackstageView({ leaving }: { leaving: boolean }) {
         <div className="bs-sep" />
         {action('file.save', 'Save', Save)}
         {action('file.saveAs', 'Save As', SaveAll)}
+        {action('file.saveCopy', 'Save a Copy', CopyPlus)}
         {action('file.rename', 'Rename', PenLine)}
         {action('file.print', 'Print', Printer)}
         {action('file.close', 'Close', X)}
