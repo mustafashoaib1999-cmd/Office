@@ -1,4 +1,4 @@
-"""Urdu voice-over with espeak-ng. Each scene is stretched to fit its line (no unnatural speed-up),
+"""Urdu voice-over: your recordings from voice/rec/01.m4a … 11.m4a, or espeak-ng for any line not recorded. Each scene is stretched to fit its line (no unnatural speed-up),
 the video is re-rendered with that timing, and the voice is mixed in.
 Usage (from marketing/ad): python3 voice/make-voice.py   -> qalam-office-ad-voice.mp4"""
 import subprocess, json, os
@@ -23,7 +23,14 @@ def dur(f):
 warp, real, inputs, filters = [[0.0, 0.0]], 0.0, [], []
 for i, (a, b, text) in enumerate(LINES):
     raw = f'l{i:02d}.wav'
-    subprocess.run(['espeak-ng','-v','ur','-s','168','-p','38','-g','2','-w',raw,text], check=True)
+    rec = next((f'rec/{i+1:02d}.{e}' for e in ('m4a','mp3','wav','ogg','aac','opus','mp4','webm') if os.path.exists(f'rec/{i+1:02d}.{e}')), None)
+    if rec:   # your own recording: cut silence at both ends, reduce hiss
+        subprocess.run(['ffmpeg','-loglevel','error','-y','-i',rec,'-af',
+            'afftdn=nf=-25,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,'
+            'areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.1,areverse,'
+            'aresample=44100','-ac','1',raw], check=True)
+    else:     # computer voice
+        subprocess.run(['espeak-ng','-v','ur','-s','168','-p','38','-g','2','-w',raw,text], check=True)
     d = dur(raw)
     length = max(b - a, LEAD + d + TAIL)
     filters.append(f'[{i}:a]adelay={int((real+LEAD)*1000)}|{int((real+LEAD)*1000)},aformat=channel_layouts=stereo:sample_rates=44100[a{i}]')
