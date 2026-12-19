@@ -243,18 +243,27 @@ export function TextEditor({ body, inh, ctx, defColor, onChange, onExit, selectA
     current = editor;
     ctxRefGlobal = ref;
     last.current = JSON.stringify(body.paras);
-    // Take the keyboard at once so nothing typed while the editor opens is lost.
-    if (initialText === undefined) editor.commands.focus('end', { scrollIntoView: false });
-    requestAnimationFrame(() => {
-      if (editor.isDestroyed) return;
+    // Take the keyboard and place the caret at once, so nothing typed while
+    // the editor opens is lost or lands somewhere else.
+    const place = () => {
       if (initialText !== undefined) {
         editor.chain().focus().selectAll().insertContent(initialText).run();
       } else if (selectAll) editor.chain().focus().selectAll().run();
       else {
         const pos = clickAt ? editor.view.posAtCoords({ left: clickAt.x, top: clickAt.y })?.pos : undefined;
         if (pos !== undefined) editor.chain().focus().setTextSelection(pos).run();
-        else editor.commands.focus('end');
+        else editor.commands.focus('end', { scrollIntoView: false });
       }
+    };
+    place();
+    let touched = false;
+    const mark = () => (touched = true);
+    editor.on('transaction', mark);
+    requestAnimationFrame(() => {
+      editor.off('transaction', mark);
+      // Layout may not have been ready on the first try: only redo it if the
+      // user has not typed or moved the caret since.
+      if (!editor.isDestroyed && !touched && !editor.isFocused) place();
     });
     return () => {
       if (current === editor) current = null;
