@@ -8,6 +8,7 @@ import './styles/docs.css';
 import './styles/office.css';
 import './styles/grid.css';
 import './styles/reader.css';
+import './styles/slides.css';
 
 void bootstrap();
 

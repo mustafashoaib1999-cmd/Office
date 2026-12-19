@@ -5,6 +5,7 @@
   --docs: #2b6be6;
   --grid: #13955f;
   --reader: #e0434f;
+  --slides: #d4622a;
 
   --accent: #2563eb;
   --accent-hover: #1d4fd0;
@@ -83,6 +84,7 @@
   --docs: #5b8ff5;
   --grid: #34c088;
   --reader: #f06873;
+  --slides: #f08a52;
 }
 
 [data-motion='reduce'] *,

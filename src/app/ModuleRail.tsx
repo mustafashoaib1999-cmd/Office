@@ -11,6 +11,7 @@ const ITEMS: Item[] = [
   { id: 'home', label: 'Home', icon: Home, color: 'var(--accent)', key: 'Ctrl+Shift+H' },
   { id: 'docs', label: 'Docs', app: 'docs', color: 'var(--docs)', key: 'Ctrl+Alt+1' },
   { id: 'grid', label: 'Sheets', app: 'grid', color: 'var(--grid)', key: 'Ctrl+Alt+2' },
+  { id: 'slides', label: 'Slides', app: 'slides', color: 'var(--slides)', key: 'Ctrl+Alt+4' },
   { id: 'reader', label: 'PDF', app: 'reader', color: 'var(--reader)', key: 'Ctrl+Alt+3' },
 ];
 

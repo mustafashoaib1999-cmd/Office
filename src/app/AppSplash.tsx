@@ -8,6 +8,7 @@ const APPS: Record<string, { name: string; kind: DocKind; color: string }> = {
   docs: { name: 'Qalam Docs', kind: 'docs', color: 'var(--docs)' },
   grid: { name: 'Qalam Sheets', kind: 'grid', color: 'var(--grid)' },
   reader: { name: 'Qalam PDF', kind: 'reader', color: 'var(--reader)' },
+  slides: { name: 'Qalam Slides', kind: 'slides', color: 'var(--slides)' },
 };
 
 /**

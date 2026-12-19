@@ -44,6 +44,24 @@ const MIGRATIONS: &[&str] = &[
         saved_at INTEGER NOT NULL
     );
     "#,
+    // v2: presentations (Slides). SQLite cannot change a CHECK constraint in place,
+    // so the recent-files table is rebuilt with the wider list.
+    r#"
+    CREATE TABLE recent_files_v2 (
+        path TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('docs','grid','reader','slides')),
+        source TEXT NOT NULL DEFAULT 'local',
+        drive_file_id TEXT,
+        size INTEGER,
+        opened_at INTEGER NOT NULL,
+        pinned INTEGER NOT NULL DEFAULT 0
+    );
+    INSERT INTO recent_files_v2 SELECT path, name, kind, source, drive_file_id, size, opened_at, pinned FROM recent_files;
+    DROP TABLE recent_files;
+    ALTER TABLE recent_files_v2 RENAME TO recent_files;
+    CREATE INDEX recent_files_opened ON recent_files(opened_at DESC);
+    "#,
 ];
 
 pub struct Storage {
@@ -84,7 +102,7 @@ pub struct RecoverySnapshot {
     pub saved_at: i64,
 }
 
-const VALID_KINDS: &[&str] = &["docs", "grid", "reader"];
+const VALID_KINDS: &[&str] = &["docs", "grid", "reader", "slides"];
 
 impl Storage {
     pub fn open(path: &Path) -> AppResult<Self> {
@@ -366,6 +384,28 @@ mod tests {
         assert_eq!(s.recent_list(50).unwrap().len(), 1);
         s.recent_clear(true).unwrap();
         assert!(s.recent_list(50).unwrap().is_empty());
+    }
+
+    #[test]
+    fn v1_database_upgrades_and_accepts_presentations() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("old.db");
+        {
+            // A database as version 0.1.3 left it: schema v1 with one recent file.
+            let c = Connection::open(&p).unwrap();
+            c.execute_batch("CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (1);").unwrap();
+            c.execute_batch(MIGRATIONS[0]).unwrap();
+            c.execute("INSERT INTO recent_files (path,name,kind,opened_at,pinned) VALUES ('/a/r.docx','r.docx','docs',5,1)", []).unwrap();
+        }
+        let s = Storage::open(&p).unwrap();
+        assert_eq!(s.schema_version().unwrap(), MIGRATIONS.len() as i64);
+        let mut deck = rf("/a/deck.pptx", 9);
+        deck.kind = "slides".into();
+        s.recent_add(&deck, 10).unwrap();
+        let l = s.recent_list(10).unwrap();
+        assert_eq!(l.len(), 2);
+        assert!(l.iter().any(|f| f.kind == "slides" && f.path == "/a/deck.pptx"));
+        assert!(l.iter().any(|f| f.kind == "docs" && f.pinned));
     }
 
     #[test]

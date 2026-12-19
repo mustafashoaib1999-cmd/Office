@@ -1,7 +1,7 @@
 import {
   FilePlus2, FolderOpen, Save, SaveAll, X, Printer, PenLine, Home, FileText, Sheet, FileType2, Settings as Cog,
   Search, PanelTopClose, SunMoon, Keyboard, Info, ArrowRightLeft,
- CopyPlus } from 'lucide-react';
+ CopyPlus, Presentation } from 'lucide-react';
 import { registerCommands, runCommand, type Command } from '../services/commands';
 import { closeDoc, newDocument, openWithDialog, renameDoc, saveDoc } from '../services/documents';
 import { activeDoc, useWorkspace, type ModuleId } from '../state/workspace';
@@ -34,10 +34,11 @@ export function registerGlobalCommands(): () => void {
       run: () => {
         const m = ws().module;
         useUi.getState().setBackstage(false);
-        newDocument(m === 'grid' ? 'grid' : 'docs');
+        newDocument(m === 'grid' ? 'grid' : m === 'slides' ? 'slides' : 'docs');
       },
     },
     { id: 'file.newDocument', label: 'New blank document', category: 'File', icon: FileText, keywords: 'writer word', run: () => newDocument('docs') },
+    { id: 'file.newPresentation', label: 'New blank presentation', category: 'File', icon: Presentation, keywords: 'slides powerpoint deck', run: () => void newDocument('slides') },
     { id: 'file.newWorkbook', label: 'New blank workbook', category: 'File', icon: Sheet, keywords: 'spreadsheet excel', run: () => void newDocument('grid') },
     {
       id: 'file.open', label: 'Open…', category: 'File', icon: FolderOpen, shortcut: 'Ctrl+O',
@@ -109,6 +110,7 @@ export function registerGlobalCommands(): () => void {
     { id: 'view.docs', label: 'Switch to Docs', category: 'View', icon: FileText, shortcut: 'Ctrl+Alt+1', keywords: 'writer word', run: go('docs') },
     { id: 'view.grid', label: 'Switch to Grid', category: 'View', icon: Sheet, shortcut: 'Ctrl+Alt+2', keywords: 'spreadsheet excel', run: go('grid') },
     { id: 'view.reader', label: 'Switch to PDF', category: 'View', icon: FileType2, shortcut: 'Ctrl+Alt+3', keywords: 'pdf reader viewer', run: go('reader') },
+    { id: 'view.slides', label: 'Switch to Slides', category: 'View', icon: Presentation, shortcut: 'Ctrl+Alt+4', keywords: 'presentation powerpoint deck', run: go('slides') },
     { id: 'view.settings', label: 'Settings', category: 'View', icon: Cog, shortcut: 'Ctrl+,', keywords: 'options preferences', run: go('settings') },
     {
       id: 'view.commandSearch', label: 'Search commands', category: 'View', icon: Search, shortcut: 'Alt+Q', altShortcuts: ['Ctrl+Shift+P'],

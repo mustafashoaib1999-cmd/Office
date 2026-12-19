@@ -12,3 +12,4 @@ marketing/ad/voice/*.wav
 marketing/ad/frames/
 marketing/ad/still-*.png
 marketing/
+e2e-output/

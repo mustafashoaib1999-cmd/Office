@@ -211,6 +211,9 @@ function Item({ item }: { item: RibbonItem }) {
             <button
               className={`rb-btn rb-${item.size ?? 'small'} rb-menu-btn`}
               disabled={disabled}
+              aria-label={item.label}
+              aria-haspopup="menu"
+              data-menu={item.label}
               onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => openMenuAt(e.currentTarget)}
             >

@@ -25,6 +25,7 @@ const MODULE_TITLES: Record<string, string> = {
   docs: "Qalam Docs",
   grid: "Qalam Sheets",
   reader: "Qalam PDF",
+  slides: "Qalam Slides",
   settings: "Options",
 };
 
@@ -33,6 +34,7 @@ const APPS: { id: ModuleId; label: string; icon?: LucideIcon; app?: DocKind; col
     { id: "home", label: "Home", icon: Home, color: "var(--brand)" },
     { id: "docs", label: "Docs", app: "docs", color: "var(--docs)" },
     { id: "grid", label: "Sheets", app: "grid", color: "var(--grid)" },
+    { id: "slides", label: "Slides", app: "slides", color: "var(--slides)" },
     { id: "reader", label: "PDF", app: "reader", color: "var(--reader)" },
   ];
 

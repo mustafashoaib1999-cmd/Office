@@ -1,6 +1,42 @@
 name: build
 on: [push, pull_request, workflow_dispatch]
 jobs:
+  # The Slides module end to end (create, edit, insert, reorder, theme, animate, slide show,
+  # open/edit/save PPTX, export PDF) in the engines the desktop app runs on: WebView2 (Edge,
+  # Chromium) on Windows and WebKit (as WebKitGTK) on Linux.
+  e2e-slides:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            browser: msedge
+          - os: windows-latest
+            browser: chromium
+          - os: ubuntu-22.04
+            browser: webkit
+          - os: ubuntu-22.04
+            browser: chromium
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save playwright@1.63
+      - name: Browser
+        if: matrix.browser != 'msedge'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Slides end-to-end
+        run: node e2e/qa-slides.mjs e2e-output
+        env:
+          E2E_BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-slides-${{ runner.os }}-${{ matrix.browser }}
+          path: e2e-output/
   test-and-build:
     strategy:
       fail-fast: false

@@ -5,6 +5,7 @@ const SRC: Record<DocKind | 'suite', string> = {
   docs: '/icons/docs.svg',
   grid: '/icons/sheets.svg',
   reader: '/icons/pdf.svg',
+  slides: '/icons/slides.svg',
   suite: '/icons/suite.svg',
 };
 

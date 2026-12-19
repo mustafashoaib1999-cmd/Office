@@ -4,6 +4,8 @@ A free, offline-first desktop suite for Windows and Linux:
 
 * **Qalam Docs**: word processor (DOCX, HTML, TXT; print and save as PDF)
 * **Qalam Sheets**: spreadsheet (XLSX, CSV, TSV; formulas, sort, filter, print)
+* **Qalam Slides**: presentations (PPTX; layouts, themes, shapes, pictures, tables, animations,
+  transitions, full-screen slide show, export to PDF)
 * **Qalam PDF**: PDF viewer (zoom, rotate, find, thumbnails, print, password-protected files)
 
 ## Download

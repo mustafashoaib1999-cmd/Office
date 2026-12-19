@@ -125,7 +125,7 @@ describe('grid adapter and print', () => {
     expect(s.book.value(0, 2, 0)).toBe('007');
     const out = new TextDecoder().decode(await gridAdapter.serialize('csv1', 'tsv'));
     expect(out.split('\r\n')[1]).toBe('1\tx, y');
-    const snap = gridAdapter.snapshot('csv1');
+    const snap = await gridAdapter.snapshot('csv1');
     gridAdapter.dispose('csv1');
     await gridAdapter.load('csv2', snap.data, snap.format);
     expect(getSession('csv2')!.book.value(0, 1, 1)).toBe('x, y');

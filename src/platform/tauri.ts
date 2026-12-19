@@ -83,6 +83,9 @@ export function createTauriPlatform(): Platform {
     takeLaunchFiles() {
       return invoke<string[]>('launch_files_take');
     },
+    async setFullscreen(on) {
+      await getCurrentWindow().setFullscreen(on);
+    },
     onNativePinch(handler) {
       let un: (() => void) | null = null;
       let disposed = false;

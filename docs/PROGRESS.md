@@ -122,8 +122,8 @@ Known limits found in QA (not fixed):
 * UI smoke test: the Grid fill-handle step fails now and then; it was not reproduced by hand.
 
 ## Tests (current)
-* TypeScript: 121 tests (`npm test`): core, documents lifecycle, DOCX round-trips, paragraph logic, Grid engine/format/files/filter/find/layout/print/extra functions, PDF search.
-* Rust: 21 tests (`npm run test:rust`).
+* TypeScript: 126 tests (`npm test`): core, documents lifecycle, DOCX round-trips, paragraph logic, Grid engine/format/files/filter/find/layout/print/extra functions, PDF search.
+* Rust: 23 tests (`npm run test:rust`).
 * UI smoke (`npm run build && npm run test:e2e`): steps covering Docs, Grid and PDF (typing, formulas, pointing, fill handle, copy/paste, filter, sort, sheets, save XLSX and reopen). It passed 6 of 7 runs on the final build; the one failure was not reproduced.
 
 ## Opening files from the system
@@ -166,6 +166,56 @@ Known limits found in QA (not fixed):
 * **Fixed:** every save added two small content streams per annotated page (pdf-lib's addAnnot "normalizes" the page), and old appearance streams were left behind, so files grew a little with each save. Saving twice now gives the same size.
 * **Linux pinch:** WebKitGTK does not give touchpad pinches to the page (and its gesture events are Apple-only), so a GTK zoom gesture on the web view takes the pinch and sends it to the app (`src-tauri/src/pinch.rs`); the document zooms as on Windows instead of the whole window. Builds and runs on Linux; not tried with a physical touchpad here (no touchpad in the test machine).
 * Tests: vitest 121; Rust 21; `e2e/qa-pdfedit.mjs` (44 checks: other app's annotations, reply, shape deletion, page delete/undo/renumbering, Save a Copy, overwrite warning, file size, unlock with open password and with permissions password, wrong password, read-only without it); native Linux build under Xvfb opens a PDF from the command line and installs the templates.
+
+## Slides: presentations (Dec 2026)
+A fourth app, **Qalam Slides** (rail, Home card, Ctrl+Alt+4, File › New presentation), opens, edits and saves PowerPoint presentations (.pptx). No PowerPoint or LibreOffice is needed. Design notes: ARCHITECTURE.md §8a.
+* **Create:** a blank presentation, or one of four coloured themes from the Slides start screen. Seven layouts: Title Slide, Title and Content, Section Header, Two Content, Comparison, Title Only, Blank.
+* **Slides:** new (Ctrl+M, or pick a layout), duplicate, delete, hide, change layout, copy/paste between presentations. Thumbnails on the left: click, Ctrl/Shift+click, drag to reorder (with auto-scroll), right-click menu.
+* **Objects:** text boxes; about 35 shapes, lines and arrows; pictures (insert, paste from the clipboard, resize keeping proportions, crop with handles, picture fill); tables (pick a size, type in cells, insert/delete rows and columns, header row and banding).
+  * Move with snapping guides to the slide centre/edges and other objects; resize; rotate (Shift: 15° steps); arrow keys nudge (Shift ×10).
+  * Group/ungroup; bring forward/to front; align and distribute; exact position, size and rotation in the Format pane.
+* **Text:** font, size, colour, bold, italic, underline, strike, grow/shrink, clear formatting; alignment, vertical anchor; bullets, numbering (1. a. i. …) and list levels (Tab / Shift+Tab).
+* **Design:**
+  * Themes (colours + fonts), theme fonts and colours separately.
+  * Slide background: solid, gradient or picture, this slide or all.
+  * Slide size 16:9 / 4:3 / 16:10 / A4 (content is scaled).
+* **Undo/redo** for everything (Ctrl+Z / Ctrl+Y, 100 steps; typing and dragging merge into one step).
+* **Animations:** appear, fade, fly in, wipe, zoom, with direction, start (on click / with / after previous), duration, delay and order, in the Animation pane; preview on the canvas.
+* **Transitions:** fade, push, wipe, cover, split, zoom, with direction, duration, "advance after", "apply to all"; preview.
+* **Slide show:** from the beginning (F5) or the current slide (Shift+F5), full screen.
+  * Next: → ↓ Page Down, Space, Enter, click or wheel. Previous: ← ↑ Page Up, Backspace. Also Home and End.
+  * Esc ends the show. Hidden slides are skipped.
+  * On-screen controls that fade out with the mouse pointer; any screen size or aspect ratio (black bars).
+* **PPTX fidelity:**
+  * Slides that were not changed are saved byte for byte. Objects that were not changed keep their original XML, and edited ones keep every property the editor does not know.
+  * Charts, SmartArt, equations, media and OLE objects are kept, shown as their preview or a labelled box, and listed in a yellow bar ("Kept as-is, not editable here") so nothing is silently removed.
+  * Duplicating a slide with a chart copies the chart. Deleted slides take their notes and comments with them; sections are updated.
+  * Files written by Qalam Slides open in python-pptx and LibreOffice Impress.
+  * .ppt and .odp are refused with a message to save as .pptx.
+* **Save / Save As / Save a Copy / recovery / unsaved-changes warning** work as in the other apps. **Export to PDF** uses the print dialog with one page per visible slide at the slide's size (vector text).
+* **Windows/Linux integration:**
+  * .pptx file association with its own orange icon.
+  * Right-click › New › Presentation in Windows Explorer (installer).
+  * A "New Presentation.pptx" template in the Linux Templates folder and in Dolphin's Create New. It is added for existing users too: the template marker now lists the names installed.
+* **Tests:**
+  * `src/modules/slides/pptx/roundtrip.test.ts`: read; untouched slides kept byte-identical; edit, new, duplicated (chart copied) and deleted slides, transition and animation round-trip; template.
+  * `shippedTemplate.test.ts`.
+  * Rust test for the template upgrade.
+  * `e2e/qa-slides.mjs`: the ten checks of the request — create; add/edit slides with bullets and levels; insert text box, shape, picture, table; duplicate and drag-reorder with undo/redo; theme + bold/italic; transition to all + fly-in + preview; slide show keys and from-current; open/edit/save the sample PPTX (chart kept); save, reopen and compare everything; PDF export page count.
+  * `e2e/qa-layout.mjs` now includes the Slides screens.
+* **Native Linux check (release build, WebKitGTK 2.52, Xvfb + openbox):**
+  * Opened the sample .pptx from the command line.
+  * F5 went full screen; → advanced; Esc came back to the edited slide.
+  * Edited the title, added a slide with Ctrl+M and saved with Ctrl+S. python-pptx then read both edits, with the picture, group, table and chart kept.
+  * The presentation template was added to the Linux templates.
+* **Performance:** a 300-slide deck opens in about 1.3 s in the browser build. Only visible thumbnails are drawn, scrolling them runs at about 56 fps, and saving takes about 0.5 s.
+* **Windows:** CI runs `e2e/qa-slides.mjs` on windows-latest with Edge (the WebView2 engine) and Chromium, and on Ubuntu with WebKit and Chromium. The NSIS hooks for .pptx are written the same way as the .docx/.xlsx ones. Not yet tried on a physical Windows PC.
+* **Not done / limits:**
+  * Speaker notes are kept but not shown or editable.
+  * No charts, SmartArt, video or audio editing (kept as-is).
+  * Shadows, glow, 3-D effects are not drawn.
+  * Text autofit is approximate.
+  * No hyperlink editing, no spell-check language choice, no presenter view, no rehearsed timings.
 
 ## Not done
 * Store submission (owner's account needed, see above).

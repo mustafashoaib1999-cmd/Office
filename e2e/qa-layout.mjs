@@ -59,7 +59,7 @@ const audit = (page) => page.evaluate(() => {
     }
   }
   // Only document surfaces may scroll sideways (a zoomed page, the grid, a wide table).
-  const sideways = '.grid-scroll, .reader-scroll, .docs-canvas, .canvas, .doc-scroll, .tessera-doc, .ProseMirror, table, .table-wrap, .doc-tabs, .sheet-tabs';
+  const sideways = '.sl-canvas, .sl-theme-gallery, .grid-scroll, .reader-scroll, .docs-canvas, .canvas, .doc-scroll, .tessera-doc, .ProseMirror, table, .table-wrap, .doc-tabs, .sheet-tabs';
   for (const el of document.querySelectorAll('*')) {
     const cs = getComputedStyle(el);
     if (!/(auto|scroll)/.test(cs.overflowX) || el.scrollWidth <= el.clientWidth + 2 || el.clientWidth === 0) continue;
@@ -78,6 +78,8 @@ const screens = [
   ['backstage', async (p) => { await p.click('text=Blank document'); await p.waitForSelector('.tessera-doc'); await p.click('.ribbon-tab:has-text("File")'); await p.waitForSelector('.backstage'); }],
   ['docs', async (p) => { await p.click('text=Blank document'); await p.waitForSelector('.tessera-doc'); }],
   ['sheets', async (p) => { await p.click('text=Blank workbook'); await p.waitForSelector('.grid-ime'); }],
+  ['slides-start', async (p) => { await p.click('.rail-btn:has-text("Slides")'); }],
+  ['slides', async (p) => { await p.click('text=Blank presentation'); await p.waitForSelector('.sl-canvas'); }],
   ['pdf', async (p) => {
     const ch = p.waitForEvent('filechooser'); await p.click('text=Open PDF…'); await (await ch).setFiles(fx('sample.pdf'));
     await p.waitForSelector('.pdf-page[data-page="1"] canvas', { timeout: 15000 }); }],

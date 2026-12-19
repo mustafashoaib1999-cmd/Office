@@ -5,14 +5,15 @@ import { Tooltip } from '../../components/Tooltip';
 import { activeEditor } from './registry';
 
 /** Insert ▸ Table: hover a grid to choose rows × columns, like Office. */
-export function TablePicker() {
+export function TablePicker(props: { onPick?: (rows: number, cols: number) => void; disabled?: boolean; command?: string } = {}) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [hover, setHover] = useState({ r: 0, c: 0 });
   const ref = useRef<HTMLButtonElement>(null);
   const ed = activeEditor();
-  const disabled = !ed || !ed.isEditable;
+  const disabled = props.onPick ? !!props.disabled : !ed || !ed.isEditable;
   const insert = (rows: number, cols: number) => {
-    activeEditor()?.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+    if (props.onPick) props.onPick(rows, cols);
+    else activeEditor()?.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
     setAnchor(null);
   };
   return (
@@ -22,7 +23,7 @@ export function TablePicker() {
           ref={ref}
           className="rb-btn rb-large"
           disabled={disabled}
-          data-command="docs.tablePicker"
+          data-command={props.command ?? "docs.tablePicker"}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             const r = ref.current!.getBoundingClientRect();

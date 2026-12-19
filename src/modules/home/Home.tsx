@@ -139,7 +139,22 @@ export function Home() {
           </button>
           <button
             className="new-card"
-            style={{ '--i': 2, '--card': 'var(--reader)' } as React.CSSProperties}
+            style={{ '--i': 2, '--card': 'var(--slides)' } as React.CSSProperties}
+            onClick={() => newDocument('slides')}
+          >
+            <div className="new-thumb">
+              <div className="paper slides-paper">
+                <b />
+                <i />
+              </div>
+            </div>
+            <div className="new-label">
+              <AppIcon kind="slides" size={18} /> Blank presentation
+            </div>
+          </button>
+          <button
+            className="new-card"
+            style={{ '--i': 3, '--card': 'var(--reader)' } as React.CSSProperties}
             onClick={() => void openWithDialog('reader')}
           >
             <div className="new-thumb">
@@ -149,7 +164,7 @@ export function Home() {
               <AppIcon kind="reader" size={18} /> Open PDF…
             </div>
           </button>
-          <button className="new-card open-card" style={{ '--i': 3 } as React.CSSProperties} onClick={() => void openWithDialog()}>
+          <button className="new-card open-card" style={{ '--i': 4 } as React.CSSProperties} onClick={() => void openWithDialog()}>
             <div className="new-thumb">
               <FolderOpen size={34} strokeWidth={1.3} />
             </div>
@@ -162,7 +177,7 @@ export function Home() {
         <section className="recents" aria-label="Recent files">
           <div className="recents-head">
             <div className="chips" role="tablist">
-              {(['all', 'docs', 'grid', 'reader', 'pinned'] as Filter[]).map((f) => (
+              {(['all', 'docs', 'grid', 'slides', 'reader', 'pinned'] as Filter[]).map((f) => (
                 <button key={f} role="tab" aria-selected={filter === f} className={`chip${filter === f ? ' selected' : ''}`} onClick={() => setFilter(f)}>
                   {f === 'all' ? 'Recent' : f === 'pinned' ? 'Pinned' : KIND_LABEL[f]}
                 </button>

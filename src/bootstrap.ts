@@ -6,6 +6,8 @@ import { readerAdapter } from './modules/reader/adapter';
 import { registerReaderCommands } from './modules/reader/commands';
 import { registerGlobalCommands } from './app/globalCommands';
 import { registerDocsCommands } from './modules/docs/commands';
+import { slidesAdapter, warmSlides } from './modules/slides/adapter';
+import { registerSlidesCommands } from './modules/slides/commands';
 import { handleGlobalKey } from './services/commands';
 import { installZoomInput, nativePinch } from './services/zoom';
 import { closeAll, openHandedFiles, refreshRecents, refreshRecovery, startAutosave } from './services/documents';
@@ -27,10 +29,13 @@ export async function bootstrap(): Promise<void> {
   registerAdapter(docsAdapter);
   registerAdapter(gridAdapter);
   registerAdapter(readerAdapter);
+  registerAdapter(slidesAdapter);
   registerGlobalCommands();
   registerDocsCommands();
   registerGridCommands();
   registerReaderCommands();
+  registerSlidesCommands();
+  warmSlides();
 
   installZoomInput();
   platform().onNativePinch?.(nativePinch);

@@ -77,14 +77,14 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
 
 export function activeDoc(): DocSession | null {
   const s = useWorkspace.getState();
-  if (s.module !== 'docs' && s.module !== 'grid' && s.module !== 'reader') return null;
+  if (s.module !== 'docs' && s.module !== 'grid' && s.module !== 'reader' && s.module !== 'slides') return null;
   const id = s.activeByKind[s.module];
   return s.docs.find((d) => d.id === id) ?? null;
 }
 
 export function useActiveDoc(): DocSession | null {
   return useWorkspace((s) => {
-    if (s.module !== 'docs' && s.module !== 'grid' && s.module !== 'reader') return null;
+    if (s.module !== 'docs' && s.module !== 'grid' && s.module !== 'reader' && s.module !== 'slides') return null;
     const id = s.activeByKind[s.module];
     return s.docs.find((d) => d.id === id) ?? null;
   });

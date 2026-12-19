@@ -99,5 +99,7 @@ export interface Platform {
   /** Files handed over later: opened from the OS while running, or dropped on the window. */
   onOpenFiles(handler: (paths: string[]) => void): () => void;
   /** Touchpad pinches the web view does not deliver itself (Linux / WebKitGTK). */
+  /** Make the app window full screen (slide show). Browsers use the Fullscreen API instead. */
+  setFullscreen?(on: boolean): Promise<void>;
   onNativePinch?(handler: (p: { phase: 'begin' | 'change' | 'end'; scale: number; x: number; y: number }) => void): () => void;
 }

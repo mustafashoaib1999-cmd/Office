@@ -209,6 +209,9 @@ select.rb-select { margin-right: 4px; }
 .menu-icon { width: 18px; display: inline-grid; place-items: center; color: var(--text-2); }
 .menu-label { flex: 1; }
 .menu-shortcut { color: var(--text-3); font-size: 11.5px; }
+.menu-item.sub { padding-left: 22px; }
+.menu-chev { color: var(--text-3); transition: transform var(--dur-fast, 120ms) ease; }
+.menu-chev.open { transform: rotate(90deg); }
 .menu-sep { height: 1px; margin: 4px 6px; background: var(--border); }
 .menu-swatch { display: inline-block; border-radius: 3px; border: 1px solid #0002; }
 
@@ -317,7 +320,7 @@ select.rb-select { margin-right: 4px; }
 .bs-recents, .ms-recents { display: flex; flex-direction: column; max-width: 720px; }
 .bs-recent { display: flex; justify-content: space-between; gap: 18px; padding: 9px 12px; border: 0; background: none; border-radius: var(--radius); text-align: left; }
 .bs-recent:hover { background: var(--bg-hover); }
-.template-row { display: flex; gap: 18px; }
+.template-row { display: flex; flex-wrap: wrap; gap: 18px; }
 .template-card { border: 0; background: none; display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 6px; border-radius: var(--radius-lg); }
 .template-card:hover { background: var(--bg-hover); }
 .template-thumb { width: 130px; height: 168px; border: 1px solid var(--border); background: #fff; border-radius: var(--radius); display: grid; place-items: center; color: var(--docs); box-shadow: var(--shadow-sm); transition: transform var(--dur) var(--ease-out), box-shadow var(--dur); }

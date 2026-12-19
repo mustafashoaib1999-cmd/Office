@@ -86,6 +86,8 @@ Licence check performed for every candidate. Project licence: **GPL-3.0-or-later
 | XLSX read/write with styles | ExcelJS | MIT | Yes | Preserves formulas, styles, merges, freeze panes, validation |
 | XLS / ODS read | SheetJS Community Edition | Apache-2.0 | Yes | CE cannot write styles, so ExcelJS is the writer |
 | Formula engine | **HyperFormula** | GPL-3.0 (or commercial) | Yes, under GPL-3.0 | ~400 Excel-compatible functions, dependency graph, named ranges, cross-sheet refs. Requires our project to be GPL-3.0-compatible → chosen project licence |
+| Undo history for presentations | immer | MIT | Yes | Structural sharing: unchanged slides keep their identity, which is how the PPTX writer knows what to copy verbatim |
+| PPTX packages | JSZip (already used for DOCX) + the browser's DOMParser/XMLSerializer | MIT (JSZip dual MIT/GPL-3.0) | Yes | No PowerPoint or LibreOffice needed |
 | Charts | Apache ECharts | Apache-2.0 | Yes | All required chart types |
 | PDF rendering, text layer, search, form widgets | PDF.js | Apache-2.0 | Yes | Canvas rendering; not a browser `<iframe>` viewer |
 | PDF modification (pages, annotations, forms, merge/split, watermark) | pdf-lib | MIT | Yes | No encryption support |
@@ -122,6 +124,7 @@ qalam-office/
 │  │  ├─ home/               launcher, recents, search
 │  │  ├─ docs/               Writer
 │  │  ├─ grid/               Spreadsheet
+│  │  ├─ slides/             Presentations (model, PPTX reader/writer, canvas, slide show)
 │  │  └─ settings/
 │  ├─ styles/                design tokens, themes, animations
 │  └─ test/                  test setup
@@ -219,6 +222,39 @@ Migrations are applied in order by `storage.rs` using `schema_version`.
   qpdf; JavaScript in PDFs is **never executed** (PDF.js `enableScripting: false`); warnings shown
   for embedded files, launch actions and external links.
 
+## 8a. Presentations (Qalam Slides) strategy (as built)
+
+* **Model** (`modules/slides/model.ts`): slides of positioned elements in points (1 pt = 12 700
+  EMU): shapes with preset or custom geometry, text boxes and placeholders, pictures (with crop),
+  tables, groups, and "raw" elements for what the editor cannot edit (charts, SmartArt, OLE, media,
+  ink). Colours stay theme references (`accent1/lumMod:75000`) so a theme change recolours the deck.
+* **Reading** (`pptx/read.ts`): theme, master, all layouts and slides, with placeholder
+  inheritance (slide → layout → master text styles) for position and text look. Everything the model
+  does not cover is kept as the original XML (per element, paragraph, run, body, table, animation
+  and transition) and listed in an info bar ("kept as-is, not editable here"), never dropped.
+* **Writing** (`pptx/write.ts`): starts from a copy of the original package. Slides that were not
+  changed are copied byte for byte; changed slides are regenerated, and elements that were not
+  changed are written back from their original XML. Duplicated slides get their own copies of
+  charts, notes and diagrams. Deleting a slide removes its notes and comments and fixes sections
+  and custom shows. New presentations come from a template package built in code
+  (`pptx/template.ts`: our own master, seven layouts and theme).
+* **Rendering** (`render.tsx`): HTML + SVG at the slide's size in points, scaled with a CSS
+  transform; the same renderer draws the canvas, the thumbnails (lazily, off-screen ones not at
+  all), the slide show and the print/PDF output. Fonts that are usually missing on Linux fall back
+  to metric-compatible ones (Calibri → Carlito, Arial → Liberation Sans).
+* **Editing**: pointer gestures for move (with snapping guides), resize, rotate, crop, line
+  ends and drawing; TipTap for text with one "run" mark so bold/italic/size set explicitly to
+  "off" in the file stays off. Undo/redo keeps up to 100 snapshots of the immutable model.
+* **Animations and transitions**: entrance effects appear, fade, fly in, wipe, zoom; transitions
+  fade, push, wipe, cover, split, zoom, with duration, delay, order and start (on click / with /
+  after previous). Played with CSS keyframes. Effects from a file that the editor cannot rebuild
+  are kept as XML and play as a simple appear/fade.
+* **Slide show**: full screen through Tauri (`setFullscreen`) or the Fullscreen API; any window
+  size and aspect ratio (letterboxed); arrows, Page Up/Down, Space, Enter, Backspace, Home, End,
+  Esc, mouse click and wheel; hidden slides are skipped.
+* **PDF export**: the print path with `@page { size: <slide size> }` and one page per visible
+  slide; the system print dialog saves it as a vector PDF on Windows and Linux.
+
 ## 9. Google Drive integration architecture — dropped, not built
 
 * **OAuth 2.0 for installed apps** with PKCE and a loopback redirect (`http://127.0.0.1:<random>`),
@@ -269,6 +305,10 @@ Migrations are applied in order by `storage.rs` using `schema_version`.
   restricted-scope verification for a public client ID requires a paid security assessment.
 * **Native Google Docs/Sheets** can only be imported/exported through conversion.
 * **OCR** accuracy depends on scan quality; large documents are slow on low-end CPUs.
+* **PPTX**: charts, SmartArt, equations, video/audio and OLE objects are shown as their saved
+  preview picture or a labelled placeholder and saved back unchanged; they cannot be edited.
+  Shadows, glow, reflection, 3-D and some pattern fills are not drawn. Speaker notes are kept but
+  not shown. Text autofit is approximated, so a line may wrap differently from PowerPoint.
 * **WebKitGTK** (Linux) is slower than Chromium for very large canvases; virtualisation mitigates.
 
 ## 13. Roadmap
@@ -278,6 +318,7 @@ Migrations are applied in order by `storage.rs` using `schema_version`.
 | 1 Foundation | Tauri shell, SQLite, settings, themes, ribbon, home, recents, open/save/autosave/recovery, shortcuts, command search | Done |
 | 2 Docs | Formatting, tables, images, headers/footers, DOCX import/export, PDF export via print | Done (see PROGRESS.md for gaps) |
 | 3 Grid | Canvas grid, editing, formatting, formulas, sort/filter, XLSX/CSV, print | Done (no charts) |
+| 3b Slides | Presentations: PPTX open/edit/save, layouts, themes, objects, animations, transitions, slide show, PDF export | Done (see PROGRESS.md for gaps) |
 | 4 Reader | — | Dropped |
 | 5 Drive | — | Dropped |
 | 6 Advanced | Track changes, comments, pivots, charts, templates | Not started |

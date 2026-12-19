@@ -13,7 +13,7 @@ export interface ModuleAdapter {
   load(id: string, data: Uint8Array, format: string): void | Promise<void>;
   serialize(id: string, format: string): Uint8Array | Promise<Uint8Array>;
   /** Lossless snapshot used for crash recovery (may differ from the user's format). */
-  snapshot(id: string): { format: string; data: Uint8Array };
+  snapshot(id: string): { format: string; data: Uint8Array } | Promise<{ format: string; data: Uint8Array }>;
   dispose(id: string): void;
   /** The bytes from the last serialize() are now the file on disk (not called for copies). */
   saved?(id: string, data: Uint8Array): void;
