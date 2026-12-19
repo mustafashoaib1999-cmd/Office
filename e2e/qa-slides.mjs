@@ -301,18 +301,23 @@ try {
   await page.locator('.sl-thumb').nth(3).click();
   const raw = await page.locator('.sl-page .sl-raw').count();
   await shot(page, '08-sample');
+  const editedTitle = await page.evaluate(() => document.querySelector('.sl-thumb')?.textContent ?? '');
+  const before = await page.evaluate(() => window.__tesseraFiles.get('/memory/sample.pptx').modified);
   await page.keyboard.press('Control+s');
-  await page.waitForTimeout(800);
+  await page
+    .waitForFunction((m) => window.__tesseraFiles.get('/memory/sample.pptx').modified !== m, before, { timeout: 10000 })
+    .catch(() => console.log('     (the file was not written within 10 s)'));
   const edited = await page.evaluate(() => Array.from(window.__tesseraFiles.get('/memory/sample.pptx').data));
   if (shots) writeFileSync(path.join(shots, 'sample-edited.pptx'), Buffer.from(edited));
   await page.context().close();
   page = await newPage({ files: { '/memory/sample.pptx': edited }, launch: ['/memory/sample.pptx'] });
   await page.waitForSelector('.sl-thumb');
   await page.waitForTimeout(300);
+  const reText = await slideText(page);
   check(
     '8. open, edit and save an existing PPTX',
-    n0 === 4 && firstText.length > 0 && raw >= 1 && (await thumbCount(page)) === 4 && /Edited in Qalam/.test(await slideText(page)),
-    `slides=${n0} kept chart/raw=${raw}`,
+    n0 === 4 && firstText.length > 0 && raw >= 1 && (await thumbCount(page)) === 4 && /Edited in Qalam/.test(reText),
+    `slides=${n0} kept chart/raw=${raw} edited thumb="${editedTitle.slice(0, 40)}" reopened="${reText.slice(0, 40)}"`,
   );
   await page.context().close();
 } catch (e) {
