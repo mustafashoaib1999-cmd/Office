@@ -209,28 +209,28 @@ try {
   await page.keyboard.press('Escape');
   await page.keyboard.press('F5');
   await page.waitForSelector('[data-testid="slideshow"]');
-  const counter = () => page.textContent('.sl-show-controls span', { timeout: 5000 }).catch(async (e) => {
+  const counter = (at = '') => page.textContent('.sl-show-controls span', { timeout: 5000 }).catch(async (e) => {
     await shot(page, 'show-missing');
-    console.log('show state:', await page.evaluate(() => ({ show: !!document.querySelector('[data-testid="slideshow"]'), fs: !!document.fullscreenElement, html: document.querySelector('[data-testid="slideshow"]')?.innerHTML.slice(0, 300) })));
+    console.log('show state', at, ':', await page.evaluate(() => ({ show: !!document.querySelector('[data-testid="slideshow"]'), fs: !!document.fullscreenElement, html: document.querySelector('[data-testid="slideshow"]')?.innerHTML.slice(0, 300) })));
     throw e;
   });
-  const c1 = await counter();
+  const c1 = await counter('c1');
   await page.keyboard.press('ArrowRight'); // plays the fly-in (a click step)
   await page.waitForTimeout(900);
   await page.keyboard.press('Space'); // next slide
   await page.waitForTimeout(900);
-  const c2 = await counter();
+  const c2 = await counter('c2');
   await page.keyboard.press('PageDown');
   await page.waitForTimeout(900);
   await page.keyboard.press('PageUp');
   await page.waitForTimeout(300);
-  const c3 = await counter();
+  const c3 = await counter('c3');
   await shot(page, '07-show');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-testid="slideshow"]', { state: 'detached' });
   await page.keyboard.press('Shift+F5');
   await page.waitForSelector('[data-testid="slideshow"]');
-  const c4 = await counter();
+  const c4 = await counter('c4');
   await page.keyboard.press('Escape');
   check('7. slide show: start, navigate, exit, from current', c1 === '1 / 4' && c2 === '2 / 4' && c3 === '2 / 4' && c4 === '2 / 4', `${c1} → ${c2} → ${c3}; from current ${c4}`);
 

@@ -270,6 +270,9 @@ export function Player({ pres, media, start, width, height, auto, onDone, onInde
   );
 }
 
+/** Full-screen requests, in order (see Slideshow). */
+let fsQueue: Promise<void> = Promise.resolve();
+
 /** Full-screen show for the presentation in useSlides.show. */
 export function Slideshow() {
   const show = useSlides((s) => s.show);
@@ -288,31 +291,40 @@ export function Slideshow() {
     useSlides.getState().set({ show: null });
   }, []);
 
+
   useLayoutEffect(() => {
     if (!show) return;
     const p = platform();
-    let native = false;
-    if (p.setFullscreen) {
-      native = true;
-      p.setFullscreen(true).catch(() => {});
-    } else root.current?.requestFullscreen?.().catch(() => {});
+    const native = !!p.setFullscreen;
+    let alive = true;
+    // Requests run one after another: leaving full screen for the previous show must finish
+    // before this show asks for it, or its late "left full screen" would end this show.
+    fsQueue = fsQueue.then(async () => {
+      if (!alive) return;
+      if (native) await p.setFullscreen!(true).catch(() => {});
+      else await root.current?.requestFullscreen?.().catch(() => {});
+    });
     const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
-    // Leaving full screen (Esc handled by the browser) ends the show, but only once this show
-    // was full screen: a late event from the previous show must not close a new one.
-    let entered = false;
+    // Leaving full screen (Esc handled by the browser) ends the show, once this show was full
+    // screen. A browser may still finish leaving full screen for the previous show just after this
+    // one entered it: a loss within the first second keeps the show going in the window.
+    let enteredAt = 0;
     const onFs = () => {
-      if (native) return;
-      if (document.fullscreenElement === root.current) entered = true;
-      else if (entered && !document.fullscreenElement) exit();
+      if (native || !alive) return;
+      if (document.fullscreenElement === root.current) enteredAt = performance.now();
+      else if (enteredAt && !document.fullscreenElement && performance.now() - enteredAt > 1000) exit();
     };
     window.addEventListener('resize', onResize);
     document.addEventListener('fullscreenchange', onFs);
     onResize();
     return () => {
+      alive = false;
       window.removeEventListener('resize', onResize);
       document.removeEventListener('fullscreenchange', onFs);
-      if (native) p.setFullscreen!(false).catch(() => {});
-      else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      fsQueue = fsQueue.then(async () => {
+        if (native) await p.setFullscreen!(false).catch(() => {});
+        else if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      });
     };
   }, [show, exit]);
 
